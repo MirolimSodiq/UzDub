@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>UzDub Studio — AI Dublyaj Studiyasi</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-subtle: #fafafa;
+    --muted: #f4f4f5;
+    --muted-hover: #eceef1;
+    --border: #e4e4e7;
+    --border-strong: #d4d4d8;
+    --fg: #09090b;
+    --fg-secondary: #3f3f46;
+    --fg-muted: #71717a;
+    --primary: #09090b;
+    --primary-hover: #27272a;
+    --primary-fg: #ffffff;
+    --ring: rgba(9, 9, 11, 0.14);
+
+    --ok-bg: #f0fdf4;
+    --ok-fg: #15803d;
+    --ok-bd: #bbf7d0;
+    --warn-bg: #fffbeb;
+    --warn-fg: #b45309;
+    --warn-bd: #fde68a;
+    --err-bg: #fef2f2;
+    --err-fg: #b91c1c;
+    --err-bd: #fecaca;
+
+    --radius-sm: 6px;
+    --radius: 8px;
+    --radius-lg: 12px;
+    --shadow-xs: 0 1px 2px rgba(9, 9, 11, 0.04);
+    --shadow-sm: 0 2px 8px rgba(9, 9, 11, 0.06);
+    --shadow-md: 0 12px 32px rgba(9, 9, 11, 0.12);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    font-size: 13.5px;
+    line-height: 1.45;
+  }
+
+  svg.ic {
+    width: 14px; height: 14px; stroke: currentColor; fill: none;
+    stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0;
+  }
+
+  /* Header — ElevenLabs / shadcn clean white bar */
+  header {
+    height: 56px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    gap: 12px;
+    flex-shrink: 0;
+    z-index: 20;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 15px; letter-spacing: -0.02em; color: var(--fg);
+  }
+  .brand-mark {
+    width: 24px; height: 24px; border-radius: 6px; background: var(--primary);
+    color: var(--primary-fg); display: grid; place-items: center; font-size: 12px; font-weight: 800;
+  }
+  .brand-tag {
+    font-size: 11px; font-weight: 500; color: var(--fg-muted);
+    background: var(--muted); border: 1px solid var(--border);
+    padding: 1px 7px; border-radius: 999px;
+  }
+  .hdr-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .metric-pill {
+    font-size: 12px; padding: 5px 10px; border-radius: 999px;
+    background: var(--bg-subtle); border: 1px solid var(--border);
+    color: var(--fg-muted); display: inline-flex; align-items: center; gap: 5px;
+  }
+  .metric-pill strong { color: var(--fg); font-weight: 600; }
+
+  /* shadcn Buttons */
+  button, .btn {
+    font-family: inherit;
+    background: var(--bg);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: var(--radius);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: background 0.14s, border-color 0.14s, color 0.14s, box-shadow 0.14s;
+    text-decoration: none;
+    box-shadow: var(--shadow-xs);
+    white-space: nowrap;
+  }
+  button:hover, .btn:hover { background: var(--muted); border-color: var(--border-strong); }
+  button:focus-visible, .btn:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--fg); }
+  button.primary, .btn.primary {
+    background: var(--primary); color: var(--primary-fg); border-color: var(--primary);
+  }
+  button.primary:hover, .btn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+  button.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--fg-secondary); }
+  button.ghost:hover { background: var(--muted); color: var(--fg); }
+  button.destructive { background: var(--bg); color: var(--err-fg); border-color: var(--err-bd); }
+  button.destructive:hover { background: var(--err-bg); border-color: #fca5a5; }
+  button.sm, .btn.sm { padding: 5px 9px; font-size: 12px; border-radius: var(--radius-sm); }
+  button.icon-only { padding: 5px; width: 28px; height: 28px; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Layout */
+  .layout { flex: 1; display: grid; grid-template-columns: 264px 1fr; min-height: 0; }
+
+  /* Sidebar */
+  aside {
+    background: var(--bg-subtle);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .aside-hdr {
+    padding: 12px 14px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--fg-muted);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .proj-list { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
+  .proj-item {
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background 0.14s, border-color 0.14s;
+  }
+  .proj-item:hover { background: var(--muted); }
+  .proj-item.active {
+    background: var(--bg);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-xs);
+  }
+  .proj-title {
+    font-size: 13px; font-weight: 600; color: var(--fg);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .proj-meta { font-size: 11.5px; color: var(--fg-muted); margin-top: 4px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  /* shadcn Badges */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--muted); color: var(--fg-secondary);
+  }
+  .badge.ok { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-bd); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+  .badge.err { background: var(--err-bg); color: var(--err-fg); border-color: var(--err-bd); }
+  .badge.live { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+
+  .batch-box { border-top: 1px solid var(--border); padding: 10px 12px; max-height: 220px; overflow-y: auto; background: var(--bg); }
+  .job-card {
+    font-size: 12px; padding: 8px 10px; border-radius: var(--radius);
+    border: 1px solid var(--border); background: var(--bg-subtle); margin-top: 6px;
+  }
+  .bar { height: 4px; background: var(--border); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+  .bar > div { height: 100%; background: var(--primary); transition: width 0.25s ease; }
+
+  /* Main Stage */
+  main { display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--bg-subtle); }
+
+  .top-stage {
+    display: grid;
+    grid-template-columns: 420px 1fr;
+    gap: 18px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    flex-shrink: 0;
+  }
+  .player-wrap {
+    position: relative;
+    background: #09090b;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    height: 236px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-xs);
+  }
+  .player-wrap video { width: 100%; height: 100%; object-fit: contain; }
+  .sub-overlay {
+    position: absolute; bottom: 38px; left: 14px; right: 14px; text-align: center; pointer-events: none;
+  }
+  .sub-overlay span {
+    background: rgba(9, 9, 11, 0.82);
+    backdrop-filter: blur(6px);
+    padding: 4px 11px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  }
+
+  .stage-controls { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-width: 0; }
+  .stage-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .stage-title { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--fg); }
+
+  /* Segmented Control (shadcn TabsList) */
+  .segmented {
+    display: inline-flex; align-items: center; padding: 3px; gap: 2px;
+    background: var(--muted); border: 1px solid var(--border); border-radius: var(--radius);
+  }
+  .segmented button {
+    border: none; box-shadow: none; background: transparent; color: var(--fg-muted);
+    padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500;
+  }
+  .segmented button:hover { color: var(--fg); background: transparent; }
+  .segmented button.active {
+    background: var(--bg); color: var(--fg); font-weight: 600;
+    box-shadow: 0 1px 2px rgba(9, 9, 11, 0.08);
+  }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(4, minmax(84px, 1fr)); gap: 10px; }
+  .stat {
+    background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 9px 12px;
+  }
+  .stat .lbl { font-size: 11px; color: var(--fg-muted); font-weight: 500; }
+  .stat .val { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; color: var(--fg); margin-top: 2px; }
+
+  .ctrl-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* Toolbar */
+  .toolbar {
+    padding: 10px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .toolbar-right { display: flex; align-items: center; gap: 10px; }
+  .now-indicator {
+    font-size: 12px; color: var(--fg-muted); font-variant-numeric: tabular-nums;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .now-indicator strong { color: var(--fg); }
+
+  /* Toggle Switch (shadcn Switch) */
+  .switch-lbl {
+    display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500;
+    color: var(--fg-secondary); cursor: pointer; user-select: none;
+  }
+  .switch {
+    appearance: none; -webkit-appearance: none;
+    width: 34px; height: 19px; border-radius: 999px; background: var(--border-strong);
+    position: relative; cursor: pointer; transition: background 0.16s; outline: none; border: none;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 15px; height: 15px;
+    border-radius: 50%; background: #ffffff; box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    transition: transform 0.16s;
+  }
+  .switch:checked { background: var(--primary); }
+  .switch:checked::after { transform: translateX(15px); }
+
+  /* Lines List */
+  .lines-wrap {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 20px 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scroll-behavior: smooth;
+  }
+
+  .line-card {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 3px solid transparent;
+    border-radius: var(--radius-lg);
+    padding: 13px 15px;
+    display: grid;
+    grid-template-columns: 82px 1fr 236px;
+    gap: 14px;
+    align-items: start;
+    box-shadow: var(--shadow-xs);
+    transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+  }
+  .line-card:hover {
+    border-color: var(--border-strong);
+    background: #fcfcfd;
+  }
+
+  /* Active Playing Line Highlight (Hover-like crisp ElevenLabs/shadcn focus state) */
+  .line-card.is-playing {
+    background: var(--muted);
+    border-color: var(--fg);
+    border-left: 4px solid var(--fg);
+    box-shadow: 0 4px 16px rgba(9, 9, 11, 0.09);
+  }
+  .line-card.is-playing input[type="text"],
+  .line-card.is-playing input[type="number"],
+  .line-card.is-playing select {
+    background: #ffffff;
+  }
+  .line-card.has-issue:not(.is-playing) {
+    border-color: var(--err-bd);
+    border-left: 3px solid var(--err-fg);
+  }
+
+  /* Equalizer animation for live playing badge */
+  .eq-bars {
+    display: inline-flex; align-items: flex-end; gap: 1.5px; height: 10px;
+  }
+  .eq-bars i {
+    display: block; width: 2px; background: currentColor; border-radius: 1px;
+    animation: eqPulse 0.75s ease-in-out infinite alternate;
+  }
+  .eq-bars i:nth-child(1) { height: 4px; animation-delay: 0s; }
+  .eq-bars i:nth-child(2) { height: 9px; animation-delay: 0.2s; }
+  .eq-bars i:nth-child(3) { height: 6px; animation-delay: 0.4s; }
+  @keyframes eqPulse {
+    from { transform: scaleY(0.35); }
+    to { transform: scaleY(1); }
+  }
+
+  .line-id { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+  .line-num-row { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; color: var(--fg); }
+  .ts-btn {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; padding: 3px 7px; color: var(--fg-secondary);
+    background: var(--bg-subtle); border-color: var(--border); width: 100%; justify-content: center;
+  }
+  .ts-btn:hover { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+
+  .fields { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .src-line {
+    font-size: 12px; color: var(--fg-muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .src-line .src-orig { color: var(--fg-secondary); font-weight: 500; }
+  .row-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field-lbl {
+    font-size: 11px; font-weight: 500; color: var(--fg-muted); margin-bottom: 4px; display: block;
+  }
+
+  /* shadcn Inputs */
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%;
+    background: var(--bg);
+    color: var(--fg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    transition: border-color 0.14s, box-shadow 0.14s;
+  }
+  input[type="text"]:hover, input[type="number"]:hover, select:hover { border-color: var(--border-strong); }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--fg); box-shadow: 0 0 0 3px var(--ring);
+  }
+
+  .side-fx { display: flex; flex-direction: column; gap: 8px; }
+  .fx-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .reverb-row {
+    display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--fg-muted);
+    background: var(--bg-subtle); border: 1px solid var(--border); padding: 5px 8px; border-radius: var(--radius-sm);
+  }
+  .reverb-row input[type="range"] {
+    flex: 1; accent-color: var(--primary); cursor: pointer; margin: 0;
+  }
+  .line-actions { display: grid; grid-template-columns: 1fr 1fr auto 1.15fr; gap: 5px; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 18px; right: 18px;
+    background: var(--primary); color: var(--primary-fg);
+    padding: 10px 15px; border-radius: var(--radius); font-size: 13px; font-weight: 500;
+    box-shadow: var(--shadow-md); display: none; z-index: 999; max-width: 420px;
+  }
+
+  /* Dialog Modal (shadcn Dialog) */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(9, 9, 11, 0.45); backdrop-filter: blur(2px);
+    display: none; align-items: center; justify-content: center; z-index: 500; padding: 16px;
+  }
+  .modal {
+    background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-lg);
+    width: 100%; max-width: 620px; max-height: 85vh; display: flex; flex-direction: column;
+    overflow: hidden; box-shadow: var(--shadow-md);
+  }
+  .modal-hdr {
+    padding: 15px 18px; border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    font-weight: 600; font-size: 15px; letter-spacing: -0.01em;
+  }
+  .modal-body { padding: 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+  .dropzone {
+    border: 1.5px dashed var(--border-strong); border-radius: var(--radius-lg); padding: 28px;
+    text-align: center; background: var(--bg-subtle); cursor: pointer; transition: 0.15s;
+  }
+  .dropzone:hover, .dropzone.drag { border-color: var(--fg); background: var(--muted); }
+  .empty { text-align: center; color: var(--fg-muted); padding: 56px 20px; font-size: 13.5px; }
+
+  /* Responsive */
+  @media (max-width: 1120px) {
+    .top-stage { grid-template-columns: 340px 1fr; }
+    .line-card { grid-template-columns: 74px 1fr 205px; }
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    aside { display: none; }
+    .top-stage { grid-template-columns: 1fr; }
+    .line-card { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-mark">U</div>
+    <span>UzDub Studio</span>
+    <span class="brand-tag">ElevenLabs v4</span>
+  </div>
+  <div class="hdr-right">
+    <span class="metric-pill" id="creditPill">Kredit: <strong>...</strong></span>
+    <span class="metric-pill" id="voicePill">Ovozlar: <strong>...</strong></span>
+    <button onclick="openAliases()">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+      Alias Lug'ati
+    </button>
+    <button onclick="openVoices()">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+      Ovozlar
+    </button>
+    <button class="primary" onclick="openUpload()">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+      Video / Batch (1–30)
+    </button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside>
+    <div class="aside-hdr">
+      <span>Loyihalar</span>
+      <button class="ghost icon-only" onclick="loadProjects()" title="Yangilash">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>
+      </button>
+    </div>
+    <div class="proj-list" id="projList"></div>
+    <div class="batch-box" id="batchBox" style="display:none;">
+      <div style="font-size:11px;font-weight:600;color:var(--fg-muted);text-transform:uppercase;letter-spacing:0.06em;">Batch Navbat</div>
+      <div id="batchJobs"></div>
+    </div>
+  </aside>
+
+  <main>
+    <div id="emptyState" class="empty">
+      Chap paneldan loyihani tanlang yoki <strong>Video / Batch (1–30)</strong> tugmasi bilan yangi video yuklang.
+    </div>
+
+    <div id="workspace" style="display:none;flex-direction:column;height:100%;min-height:0;">
+      <div class="top-stage">
+        <div class="player-wrap">
+          <video id="videoPlayer" controls playsinline></video>
+          <div class="sub-overlay"><span id="subOverlay" style="display:none;"></span></div>
+        </div>
+
+        <div class="stage-controls">
+          <div>
+            <div class="stage-hdr">
+              <h1 id="projTitle" class="stage-title"></h1>
+              <div class="segmented">
+                <button id="btnDubMode" class="active" onclick="setVideoMode('dub')">O'zbekcha dublyaj</button>
+                <button id="btnOrigMode" onclick="setVideoMode('orig')">Asl video</button>
+              </div>
+            </div>
+
+            <div class="stat-grid" style="margin-top:12px;">
+              <div class="stat"><div class="lbl">Qatorlar</div><div class="val" id="stLines">0</div></div>
+              <div class="stat"><div class="lbl">Davomiylik</div><div class="val" id="stDur">0s</div></div>
+              <div class="stat"><div class="lbl">Sig'magan</div><div class="val" id="stOver">0</div></div>
+              <div class="stat"><div class="lbl">QA xatolar</div><div class="val" id="stQa">0</div></div>
+            </div>
+          </div>
+
+          <div class="ctrl-row">
+            <label class="metric-pill" style="cursor:pointer;">
+              Max tempo
+              <input id="mixMaxTempo" type="number" step="0.05" min="1.0" max="1.45" value="1.20" style="width:54px;padding:2px 6px;font-size:12px;" />
+            </label>
+            <label class="switch-lbl" style="padding:4px 8px;border:1px solid var(--border);border-radius:999px;background:var(--bg-subtle);">
+              <input id="mixKeepNv" type="checkbox" class="switch" checked />
+              Hissiyotlar (auto)
+            </label>
+            <button id="btnAutoCast" onclick="runAutoCast()" title="Asl kinodan xona/masofa akustikasini va spiker chastotasini (Hz) avtomatik aniqlash (0 kredit)">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M2 10v3"/><path d="M6 6v11"/><path d="M10 3v18"/><path d="M14 8v7"/><path d="M18 5v13"/><path d="M22 10v3"/></svg>
+              Avto-Akustika
+            </button>
+            <button id="btnQa" onclick="runQa()">
+              <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              Avto-QA
+            </button>
+            <button class="primary" id="btnRemix" onclick="runRemix()">
+              <svg class="ic" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              Videoni qayta yig'ish (0 kr)
+            </button>
+            <a class="btn" id="btnDlMp4" href="#" download>
+              <svg class="ic" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+              MP4
+            </a>
+            <a class="btn" id="btnDlSrt" href="#" download>SRT</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="segmented" id="filterTabs">
+          <button class="active" onclick="setFilter('all', this)">Barchasi</button>
+          <button onclick="setFilter('issues', this)">QA / Sig'magan</button>
+          <button onclick="setFilter('thought', this)">Hayol exosi</button>
+        </div>
+
+        <div class="toolbar-right">
+          <span class="now-indicator" id="nowIndicator">Faol qator: <strong>—</strong></span>
+          <label class="switch-lbl" title="Video ijro etilganda pastdagi faol qatorga avtomatik scroll qilish">
+            <input id="autoScrollToggle" type="checkbox" class="switch" checked />
+            Avto-scroll
+          </label>
+        </div>
+      </div>
+
+      <div class="lines-wrap" id="linesWrap"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Batch Upload Modal -->
+<div class="modal-bg" id="uploadModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span>Video / Batch Yuklash (1–30 video)</span>
+      <button class="ghost icon-only" onclick="closeModals()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+        <svg class="ic" style="width:28px;height:28px;color:var(--fg-muted);margin-bottom:8px;" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+        <div style="font-size:14px;font-weight:600;color:var(--fg);">Videolarni bu yerga tashlang yoki tanlang</div>
+        <div style="font-size:12px;color:var(--fg-muted);margin-top:4px;">MP4, MOV, MKV — 1 tadan 30 tagacha avtomatik navbatga qo'yiladi</div>
+        <input id="fileInput" type="file" accept="video/*" multiple style="display:none;" onchange="handleFiles(this.files)" />
+      </div>
+      <div id="selectedFiles" style="font-size:12px;color:var(--fg);font-weight:500;"></div>
+      <div class="row-inputs">
+        <div>
+          <span class="field-lbl">Asl til</span>
+          <select id="upLang">
+            <option value="ru">Rus tili (ru)</option>
+            <option value="ja">Yapon tili (ja)</option>
+            <option value="en">Ingliz tili (en)</option>
+            <option value="auto">Avto aniqlash</option>
+          </select>
+        </div>
+        <div>
+          <span class="field-lbl">Parallel TTS oqimlari</span>
+          <select id="upWorkers">
+            <option value="3" selected>3 oqim (Starter tarifi)</option>
+            <option value="5">5 oqim (Creator)</option>
+            <option value="10">10 oqim (Pro)</option>
+          </select>
+        </div>
+      </div>
+      <div class="ctrl-row">
+        <label class="switch-lbl"><input id="upClone" type="checkbox" class="switch" checked /> Ovozlarni klonlash</label>
+        <label class="switch-lbl"><input id="upEphemeral" type="checkbox" class="switch" checked /> Vaqtincha klonni tozalash</label>
+        <label class="switch-lbl"><input id="upNv" type="checkbox" class="switch" checked /> Hissiyotlarni saqlash</label>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:4px;">
+        <button onclick="closeModals()">Bekor qilish</button>
+        <button class="primary" id="btnStartUpload" onclick="submitUpload()">Dublyajni boshlash</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Alias Dictionary Modal -->
+<div class="modal-bg" id="aliasModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span>Global O'zbekcha Alias (Phonetic Spelling) Lug'ati</span>
+      <button class="ghost icon-only" onclick="closeModals()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:12.5px;color:var(--fg-muted);">
+        Subtitr toza imloda qoladi, faqat ElevenLabs TTS ga yuborilganda avtomatik almashtiriladi (masalan: <code>la'nati → laanati</code>, <code>Ol-e! → Ool, ey!</code>).
+      </div>
+      <div id="aliasRows" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div class="ctrl-row" style="padding-top:4px;">
+        <button onclick="addAliasRow()">+ Qoida qo'shish</button>
+        <button class="primary" style="margin-left:auto;" onclick="saveAliases()">Saqlash</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Voices Modal -->
+<div class="modal-bg" id="voicesModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal">
+    <div class="modal-hdr">
+      <span>ElevenLabs Klonlangan Ovozlar</span>
+      <button class="ghost icon-only" onclick="closeModals()">✕</button>
+    </div>
+    <div class="modal-body" id="voicesBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<audio id="lineAudioPlayer" style="display:none;"></audio>
+
+<script>
+let currentProj = null;
+let currentMode = 'dub';
+let currentFilter = 'all';
+let selectedUploadFiles = [];
+let cachedStatus = null;
+let currentAliases = [];
+let activePlayingLineId = null;
+
+function toast(msg, ms = 3200) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(window._tt);
+  window._tt = setTimeout(() => el.style.display = 'none', ms);
+}
+
+function fmtTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = (s % 60).toFixed(2).padStart(5, '0');
+  return `${String(m).padStart(2, '0')}:${sec}`;
+}
+
+function escapeHtml(s) { return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function escapeAttr(s) { return String(s).replace(/[&"<>]/g, c => ({'&':'&amp;','"':'&quot;','<':'&lt;','>':'&gt;'}[c])); }
+
+async function loadStatus() {
+  try {
+    const d = await (await fetch('/api/status')).json();
+    cachedStatus = d;
+    const el = d.elevenlabs || {};
+    document.getElementById('creditPill').innerHTML = el.remaining !== undefined
+      ? `Kredit: <strong>${el.remaining.toLocaleString()}</strong> / ${el.limit.toLocaleString()}`
+      : `Kredit: <strong>offline</strong>`;
+    document.getElementById('voicePill').innerHTML =
+      `Ovozlar: <strong>${(d.clones || []).length}</strong> / ${el.voice_limit || 10}`;
+    renderBatchJobs(d.jobs || []);
+  } catch (e) {}
+}
+
+function renderBatchJobs(jobs) {
+  const box = document.getElementById('batchBox');
+  const wrap = document.getElementById('batchJobs');
+  if (!jobs.length) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  wrap.innerHTML = jobs.map(j => `
+    <div class="job-card" onclick="${j.status === 'ready' ? `openProject('${j.project_id}')` : ''}" style="cursor:${j.status==='ready'?'pointer':'default'}">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(j.title)}</strong>
+        <span class="badge ${j.status==='ready'?'ok':j.status==='error'?'err':''}">${j.status}</span>
+      </div>
+      <div style="color:var(--fg-muted);font-size:11px;margin-top:2px;">${escapeHtml(j.message || '')}</div>
+      <div class="bar"><div style="width:${j.progress || 0}%"></div></div>
+    </div>
+  `).join('');
+}
+
+async function loadProjects() {
+  const d = await (await fetch('/api/projects')).json();
+  const list = document.getElementById('projList');
+  list.innerHTML = d.projects.map(p => `
+    <div class="proj-item ${currentProj && currentProj.id === p.id ? 'active' : ''}" onclick="openProject('${p.id}')">
+      <div class="proj-title">${escapeHtml(p.name)}</div>
+      <div class="proj-meta">
+        <span>${p.line_count} qator</span>
+        <span>·</span>
+        <span>${Math.round(p.duration || 0)}s</span>
+        ${p.has_dub ? '<span class="badge ok">Tayyor</span>' : '<span class="badge">Draft</span>'}
+        ${p.overruns > 0 ? `<span class="badge warn">${p.overruns} sig'madi</span>` : ''}
+        ${p.qa_issues > 0 ? `<span class="badge err">${p.qa_issues} QA</span>` : ''}
+      </div>
+    </div>
+  `).join('');
+  if (!currentProj && d.projects.length) {
+    const preferred = d.projects.find(p => p.id === 'ep_ru') || d.projects[0];
+    openProject(preferred.id);
+  }
+}
+
+async function openProject(pid) {
+  const d = await (await fetch(`/api/projects/${pid}`)).json();
+  currentProj = d;
+  activePlayingLineId = null;
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('workspace').style.display = 'flex';
+  document.getElementById('projTitle').textContent = d.name;
+
+  const lines = d.script.lines || [];
+  const overruns = Object.values(d.fit || {}).filter(f => f.status === "SIG'MADI").length;
+  const qaCount = Object.keys(d.qa || {}).length;
+  document.getElementById('stLines').textContent = lines.length;
+  document.getElementById('stDur').textContent = `${Math.round(d.script.meta?.duration || 0)}s`;
+  document.getElementById('stOver').textContent = overruns;
+  document.getElementById('stQa').textContent = qaCount;
+  document.getElementById('nowIndicator').innerHTML = `Faol qator: <strong>— / ${lines.length}</strong>`;
+
+  document.getElementById('btnDlMp4').href = `/api/projects/${pid}/media/download_mp4`;
+  document.getElementById('btnDlSrt').href = `/api/projects/${pid}/media/srt`;
+
+  setVideoMode(d.has_dub ? 'dub' : 'orig');
+  renderLines();
+
+  document.querySelectorAll('.proj-item').forEach(el => {
+    el.classList.toggle('active', el.getAttribute('onclick')?.includes(`'${pid}'`));
+  });
+}
+
+function setVideoMode(mode, bustCache = false) {
+  currentMode = mode;
+  const v = document.getElementById('videoPlayer');
+  const curT = v.currentTime || 0;
+  const wasPlaying = !v.paused;
+  const kind = mode === 'dub' ? 'dub_video' : 'orig_video';
+  v.src = `/api/projects/${currentProj.id}/media/${kind}?t=${bustCache ? Date.now() : 1}`;
+  v.onloadedmetadata = () => {
+    if (curT > 0 && curT < v.duration) v.currentTime = curT;
+    if (wasPlaying) v.play();
+  };
+  document.getElementById('btnDubMode').classList.toggle('active', mode === 'dub');
+  document.getElementById('btnOrigMode').classList.toggle('active', mode === 'orig');
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('#filterTabs button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderLines();
+}
+
+function renderLines() {
+  if (!currentProj) return;
+  const wrap = document.getElementById('linesWrap');
+  const lines = currentProj.script.lines || [];
+  const speakers = currentProj.speakers.length ? currentProj.speakers : [...new Set(lines.map(l => l.speaker))];
+  const fitMap = currentProj.fit || {};
+  const qaMap = currentProj.qa || {};
+  const outlierMap = {};
+  (currentProj.auto_cast?.casting?.outliers || []).forEach(o => { outlierMap[String(o.id)] = o; });
+  const castSpks = currentProj.auto_cast?.casting?.speakers || {};
+
+  const filtered = lines.filter(l => {
+    const f = fitMap[String(l.id)];
+    const q = qaMap[String(l.id)];
+    if (currentFilter === 'issues') return (f && f.status === "SIG'MADI") || !!q || !!outlierMap[String(l.id)];
+    if (currentFilter === 'thought') return (l.fx === 'thought') || (l.fx === 'cinema_room') || (l.fx === 'cinema_far') || (l.reverb_wet && l.reverb_wet > 0.06);
+    return true;
+  });
+
+  if (!filtered.length) {
+    wrap.innerHTML = '<div class="empty">Bu filtr bo\'yicha qator topilmadi.</div>';
+    return;
+  }
+
+  wrap.innerHTML = filtered.map(l => {
+    const lid = String(l.id);
+    const fit = fitMap[lid];
+    const qa = qaMap[lid];
+    const outl = outlierMap[lid];
+    const srcText = l.ru || l.ja || l.src || l.en || '';
+    const elTags = l.emotion?.el_tags || '';
+    const fx = l.fx || 'studio';
+    const defWet = fx === 'thought' ? 0.16 : fx === 'cinema_far' ? 0.16 : fx === 'cinema_room' ? 0.10 : fx === 'cinema_close' ? 0.045 : fx === 'pa' ? 0.14 : fx === 'video' ? 0.08 : 0;
+    const revPct = Math.round((l.reverb_wet !== undefined && l.reverb_wet !== null ? l.reverb_wet : defWet) * 100);
+    const hasIssue = (fit && fit.status === "SIG'MADI") || !!qa || !!outl;
+    const isPlaying = activePlayingLineId === lid;
+
+    return `
+    <div class="line-card ${hasIssue ? 'has-issue' : ''} ${isPlaying ? 'is-playing' : ''}" id="card_${lid}">
+      <div class="line-id">
+        <div class="line-num-row">
+          <span>#${lid}</span>
+          <span class="badge live" id="live_${lid}" style="display:${isPlaying ? 'inline-flex' : 'none'};">
+            <span class="eq-bars"><i></i><i></i><i></i></span>
+          </span>
+        </div>
+        <button class="ts-btn" onclick="seekTo(${l.start})" title="Videoda shu vaqtga o'tish">${fmtTime(l.start)}</button>
+        ${fit ? `<span class="badge ${fit.status==="SIG'MADI"?'err':fit.atempo>1.01?'warn':'ok'}">${fit.status==="SIG'MADI"?"Sig'madi":fit.atempo>1.01?fit.atempo+'x':"Sig'di"}</span>` : ''}
+        ${qa ? `<span class="badge err" title="${escapeAttr((qa.flags||[]).join(', '))}">QA xato</span>` : ''}
+        ${outl ? `<span class="badge warn" title="Asl ovoz ${outl.line_f0_hz} Hz (${outl.detected_label}) — boshqa personajga o'tkazing">${escapeHtml(outl.detected_label)}</span>` : ''}
+      </div>
+
+      <div class="fields">
+        <div class="src-line">
+          <span>Asl:</span>
+          <span class="src-orig">${escapeHtml(srcText)}</span>
+          ${qa ? `<span class="badge err">${escapeHtml((qa.flags||[]).join(', '))}</span>` : ''}
+          ${outl ? `<span class="badge warn">Kasting: ${escapeHtml(outl.detected_label)} (${outl.line_f0_hz} Hz)</span>` : ''}
+        </div>
+        <div class="row-inputs">
+          <div>
+            <span class="field-lbl">Subtitr matni (uz)</span>
+            <input type="text" id="uz_${lid}" value="${escapeAttr(l.uz || '')}" />
+          </div>
+          <div>
+            <span class="field-lbl">TTS Talaffuz matni (Phonetic Spelling)</span>
+            <input type="text" id="tts_${lid}" value="${escapeAttr(l.tts_text || l.uz || '')}" />
+          </div>
+        </div>
+        <div class="row-inputs">
+          <div>
+            <span class="field-lbl">Emotsiya teglari (ElevenLabs v4)</span>
+            <input type="text" id="tags_${lid}" value="${escapeAttr(elTags)}" placeholder="[serious] [angry] [crying] [whispers]" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+            <div><span class="field-lbl">Start (s)</span><input type="number" step="0.05" id="st_${lid}" value="${l.start}" /></div>
+            <div><span class="field-lbl">End (s)</span><input type="number" step="0.05" id="en_${lid}" value="${l.end}" /></div>
+            <div><span class="field-lbl">Max End</span><input type="number" step="0.05" id="mx_${lid}" value="${l.max_end}" /></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="side-fx">
+        <div class="fx-row">
+          <div>
+            <span class="field-lbl">Personaj</span>
+            <select id="spk_${lid}">
+              ${speakers.map(s => {
+                const ci = castSpks[s];
+                const lbl = ci ? `${s} (${Math.round(ci.f0_med_hz)}Hz)` : s;
+                return `<option value="${s}" ${s===l.speaker?'selected':''}>${lbl}</option>`;
+              }).join('')}
+            </select>
+          </div>
+          <div>
+            <span class="field-lbl">Akustika (FX)</span>
+            <select id="fx_${lid}" onchange="onFxChange('${lid}')">
+              <option value="cinema_close" ${fx==='cinema_close'?'selected':''}>Kino yaqin (4.5%)</option>
+              <option value="cinema_room" ${fx==='cinema_room'?'selected':''}>Kino xona/o'rmon</option>
+              <option value="cinema_far" ${fx==='cinema_far'?'selected':''}>Kino uzoq/maydon</option>
+              <option value="studio" ${fx==='studio'?'selected':''}>Studio (yopiq)</option>
+              <option value="thought" ${fx==='thought'?'selected':''}>Hayol (reverb)</option>
+              <option value="video" ${fx==='video'?'selected':''}>Video / Ratsiya</option>
+              <option value="pa" ${fx==='pa'?'selected':''}>Lift / PA</option>
+              <option value="none" ${fx==='none'?'selected':''}>Toza (yo'q)</option>
+            </select>
+          </div>
+        </div>
+        <div class="reverb-row">
+          <span>Reverb</span>
+          <input type="range" min="0" max="35" step="1" id="rev_${lid}" value="${revPct}" oninput="document.getElementById('revv_${lid}').textContent=this.value+'%'" />
+          <span id="revv_${lid}" style="width:30px;text-align:right;font-weight:600;color:var(--fg);">${revPct}%</span>
+        </div>
+        <div class="line-actions">
+          <button class="sm" onclick="playLine('orig','${lid}')" title="Asl ovozni tinglash">
+            <svg class="ic" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>Asl
+          </button>
+          <button class="sm" onclick="playLine('tts','${lid}')" title="O'zbekcha TTS ni tinglash">
+            <svg class="ic" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>O'zb
+          </button>
+          <button class="sm icon-only" onclick="saveLine('${lid}')" title="Saqlash">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          </button>
+          <button class="sm primary" id="regen_${lid}" onclick="regenLine('${lid}')" title="Faqat shu qatorni qayta generatsiya qilish">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>Qayta
+          </button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function onFxChange(lid) {
+  const fx = document.getElementById(`fx_${lid}`).value;
+  const def = fx === 'thought' ? 16 : fx === 'cinema_far' ? 16 : fx === 'cinema_room' ? 10 : fx === 'cinema_close' ? 5 : fx === 'pa' ? 14 : fx === 'video' ? 8 : 0;
+  document.getElementById(`rev_${lid}`).value = def;
+  document.getElementById(`revv_${lid}`).textContent = def + '%';
+}
+
+async function runAutoCast() {
+  if (!currentProj) return;
+  const btn = document.getElementById('btnAutoCast');
+  const oldHtml = btn.innerHTML;
+  btn.disabled = true; btn.textContent = 'Tahlil...';
+  try {
+    const r = await fetch(`/api/projects/${currentProj.id}/auto-cast`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ apply_acoustics: true, split_outliers: false }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Xato');
+    const outCnt = (d.report?.casting?.outliers || []).length;
+    const acCnt = d.report?.acoustics_applied || 0;
+    toast(`Avto-Akustika ${acCnt} qatorga qo'llandi (0 kr)!${outCnt ? ` ${outCnt} ta aralash ovoz topildi.` : ''} Endi "Videoni qayta yig'ish"ni bosing.`, 6000);
+    await selectProject(currentProj.id);
+  } catch (e) {
+    toast(`Avto-Akustika xatosi: ${e.message}`, 5000);
+  } finally {
+    btn.disabled = false; btn.innerHTML = oldHtml;
+  }
+}
+
+function seekTo(t) {
+  const v = document.getElementById('videoPlayer');
+  v.currentTime = Math.max(0, t - 0.05);
+  v.play();
+}
+
+function playLine(which, lid) {
+  const a = document.getElementById('lineAudioPlayer');
+  a.src = `/api/projects/${currentProj.id}/line_audio/${which}/${lid}?t=${Date.now()}`;
+  a.play().catch(() => toast("Audio topilmadi"));
+}
+
+async function saveLine(lid, silent = false) {
+  const revPct = parseInt(document.getElementById(`rev_${lid}`).value, 10);
+  const payload = {
+    uz: document.getElementById(`uz_${lid}`).value,
+    tts_text: document.getElementById(`tts_${lid}`).value,
+    el_tags: document.getElementById(`tags_${lid}`).value,
+    speaker: document.getElementById(`spk_${lid}`).value,
+    fx: document.getElementById(`fx_${lid}`).value,
+    reverb_wet: revPct / 100.0,
+    start: parseFloat(document.getElementById(`st_${lid}`).value),
+    end: parseFloat(document.getElementById(`en_${lid}`).value),
+    max_end: parseFloat(document.getElementById(`mx_${lid}`).value),
+  };
+  const r = await fetch(`/api/projects/${currentProj.id}/lines/${lid}`, {
+    method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+  });
+  if (!r.ok) { toast("Saqlashda xatolik!"); return false; }
+  // Lokal xotirani ham yangilab qo'yamiz (subtitr overlay darhol yangilansin)
+  const localLine = (currentProj.script.lines || []).find(x => String(x.id) === String(lid));
+  if (localLine) {
+    Object.assign(localLine, { uz: payload.uz, tts_text: payload.tts_text, speaker: payload.speaker, fx: payload.fx, reverb_wet: payload.reverb_wet, start: payload.start, end: payload.end, max_end: payload.max_end });
+    localLine.emotion = { ...(localLine.emotion || {}), el_tags: payload.el_tags };
+  }
+  if (!silent) toast(`#${lid}-qator saqlandi.`);
+  return true;
+}
+
+async function regenLine(lid) {
+  const ok = await saveLine(lid, true);
+  if (!ok) return;
+  const btn = document.getElementById(`regen_${lid}`);
+  const oldHtml = btn.innerHTML;
+  btn.disabled = true; btn.textContent = 'Yuklanmoqda...';
+  try {
+    const r = await fetch(`/api/projects/${currentProj.id}/lines/${lid}/regen`, { method: 'POST' });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Xato');
+    toast(`#${lid}-qator qayta generatsiya qilindi (${d.manifest?.seconds || '?'}s)`);
+    playLine('tts', lid);
+    loadStatus();
+  } catch (e) {
+    toast(`Xatolik: ${e.message}`, 5000);
+  } finally {
+    btn.disabled = false; btn.innerHTML = oldHtml;
+  }
+}
+
+async function runRemix() {
+  const btn = document.getElementById('btnRemix');
+  const oldHtml = btn.innerHTML;
+  btn.disabled = true; btn.textContent = "Yig'ilmoqda...";
+  try {
+    const r = await fetch(`/api/projects/${currentProj.id}/remix`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        max_tempo: parseFloat(document.getElementById('mixMaxTempo').value || '1.20'),
+        keep_nonverbal: document.getElementById('mixKeepNv').checked,
+        studio_fx: true,
+      })
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Mix xatosi');
+    toast("Video qayta yig'ildi (-16 LUFS, 0 kredit)");
+    await openProject(currentProj.id);
+    setVideoMode('dub', true);
+  } catch (e) {
+    toast(`Xatolik: ${e.message}`, 5000);
+  } finally {
+    btn.disabled = false; btn.innerHTML = oldHtml;
+  }
+}
+
+async function runQa() {
+  const btn = document.getElementById('btnQa');
+  const oldHtml = btn.innerHTML;
+  btn.disabled = true; btn.textContent = 'Tekshirilmoqda...';
+  try {
+    const r = await fetch(`/api/projects/${currentProj.id}/qa`, { method: 'POST' });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'QA xatosi');
+    const n = (d.report?.stt_issues || []).length;
+    toast(`Avto-QA yakunlandi: ${n} ta muammoli qator topildi.`);
+    await openProject(currentProj.id);
+  } catch (e) {
+    toast(`QA xatosi: ${e.message}`, 5000);
+  } finally {
+    btn.disabled = false; btn.innerHTML = oldHtml;
+  }
+}
+
+// ==================== LIVE VIDEO SYNC HIGHLIGHT + AUTO-SCROLL ====================
+function syncActiveLineToVideo() {
+  if (!currentProj) return;
+  const v = document.getElementById('videoPlayer');
+  const t = v.currentTime;
+  const lines = currentProj.script.lines || [];
+  const fitMap = currentProj.fit || {};
+
+  // Joylashgan (placed) yoki start..end oralig'idan aynan hozirgi qatorni topamiz
+  let hit = null;
+  for (const l of lines) {
+    const f = fitMap[String(l.id)];
+    const s = f?.placed ? f.placed[0] : l.start;
+    const e = f?.placed ? f.placed[1] : l.end;
+    if (t >= s - 0.05 && t <= Math.max(e, l.end) + 0.20) {
+      hit = l;
+      break;
+    }
+  }
+
+  // Subtitr overlay
+  const ov = document.getElementById('subOverlay');
+  if (hit) {
+    ov.textContent = hit.uz;
+    ov.style.display = 'inline-block';
+  } else {
+    ov.style.display = 'none';
+  }
+
+  const newId = hit ? String(hit.id) : null;
+  if (newId === activePlayingLineId) return;
+
+  // Eski faol qatordan highlight ni olish
+  if (activePlayingLineId) {
+    const prevCard = document.getElementById(`card_${activePlayingLineId}`);
+    const prevBadge = document.getElementById(`live_${activePlayingLineId}`);
+    if (prevCard) prevCard.classList.remove('is-playing');
+    if (prevBadge) prevBadge.style.display = 'none';
+  }
+
+  activePlayingLineId = newId;
+  document.getElementById('nowIndicator').innerHTML = newId
+    ? `Faol qator: <strong>#${newId} / ${lines.length}</strong>`
+    : `Faol qator: <strong>— / ${lines.length}</strong>`;
+
+  // Yangi faol qatorni belgilash va avtomatik silliq scroll qilish
+  if (newId) {
+    const card = document.getElementById(`card_${newId}`);
+    const badge = document.getElementById(`live_${newId}`);
+    if (card) {
+      card.classList.add('is-playing');
+      if (badge) badge.style.display = 'inline-flex';
+
+      const autoScroll = document.getElementById('autoScrollToggle').checked;
+      const isEditing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+      if (autoScroll && !isEditing) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  }
+}
+
+const videoEl = document.getElementById('videoPlayer');
+videoEl.addEventListener('timeupdate', syncActiveLineToVideo);
+videoEl.addEventListener('seeked', syncActiveLineToVideo);
+
+// Upload Modal
+function openUpload() { document.getElementById('uploadModal').style.display = 'flex'; }
+function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.style.display = 'none'); }
+
+function handleFiles(files) {
+  selectedUploadFiles = Array.from(files);
+  document.getElementById('selectedFiles').textContent = selectedUploadFiles.length
+    ? `Tanlandi (${selectedUploadFiles.length} ta): ` + selectedUploadFiles.map(f => f.name).join(', ')
+    : '';
+}
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); handleFiles(e.dataTransfer.files); });
+
+async function submitUpload() {
+  if (!selectedUploadFiles.length) { toast("Avval kamida 1 ta video tanlang."); return; }
+  const btn = document.getElementById('btnStartUpload');
+  btn.disabled = true; btn.textContent = 'Yuklanmoqda...';
+  try {
+    const fd = new FormData();
+    fd.append('source_lang', document.getElementById('upLang').value);
+    fd.append('tts_workers', document.getElementById('upWorkers').value);
+    fd.append('auto_clone', document.getElementById('upClone').checked ? 'true' : 'false');
+    fd.append('ephemeral_clones', document.getElementById('upEphemeral').checked ? 'true' : 'false');
+    fd.append('keep_nonverbal', document.getElementById('upNv').checked ? 'true' : 'false');
+    for (const f of selectedUploadFiles) fd.append('files', f, f.name);
+
+    const r = await fetch('/api/projects/upload', { method: 'POST', body: fd });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Yuklash xatosi');
+    toast(`${d.count} ta video navbatga qo'shildi.`);
+    selectedUploadFiles = [];
+    document.getElementById('selectedFiles').textContent = '';
+    closeModals();
+  } catch (e) {
+    toast(`Xatolik: ${e.message}`, 5000);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Dublyajni boshlash';
+  }
+}
+
+// Alias Modal
+async function openAliases() {
+  const d = await (await fetch('/api/aliases')).json();
+  currentAliases = d.aliases || [];
+  renderAliasRows();
+  document.getElementById('aliasModal').style.display = 'flex';
+}
+function renderAliasRows() {
+  document.getElementById('aliasRows').innerHTML = currentAliases.map((a, i) => `
+    <div style="display:grid;grid-template-columns:1fr 1fr 1.2fr 32px;gap:6px;">
+      <input type="text" value="${escapeAttr(a.match||'')}" placeholder="Asl so'z (la'nati)" onchange="currentAliases[${i}].match=this.value" />
+      <input type="text" value="${escapeAttr(a.replace||'')}" placeholder="TTS talaffuz (laanati)" onchange="currentAliases[${i}].replace=this.value" />
+      <input type="text" value="${escapeAttr(a.note||'')}" placeholder="Izoh" onchange="currentAliases[${i}].note=this.value" />
+      <button class="sm destructive icon-only" onclick="currentAliases.splice(${i},1);renderAliasRows()">✕</button>
+    </div>
+  `).join('');
+}
+function addAliasRow() { currentAliases.push({match: '', replace: '', note: ''}); renderAliasRows(); }
+async function saveAliases() {
+  const clean = currentAliases.filter(a => a.match && a.replace);
+  await fetch('/api/aliases', { method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aliases: clean}) });
+  toast(`${clean.length} ta alias qoidasi saqlandi.`);
+  closeModals();
+}
+
+// Voices Modal
+async function openVoices() {
+  await loadStatus();
+  const clones = cachedStatus?.clones || [];
+  document.getElementById('voicesBody').innerHTML = clones.length ? clones.map(c => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--bg-subtle);border:1px solid var(--border);border-radius:var(--radius);">
+      <div><strong style="font-size:13px;">${escapeHtml(c.name)}</strong><div style="font-size:11px;color:var(--fg-muted);font-family:ui-monospace,monospace;">${c.voice_id}</div></div>
+      <button class="sm destructive" onclick="deleteVoice('${c.voice_id}','${escapeAttr(c.name)}')">O'chirish</button>
+    </div>
+  `).join('') : '<div class="empty">Klonlangan ovozlar yo\'q.</div>';
+  document.getElementById('voicesModal').style.display = 'flex';
+}
+async function deleteVoice(vid, name) {
+  if (!confirm(`"${name}" ovoz klonini ElevenLabs'dan o'chirasizmi?`)) return;
+  await fetch(`/api/voices/${vid}`, { method: 'DELETE' });
+  toast(`"${name}" o'chirildi.`);
+  openVoices();
+}
+
+// SSE Live Progress
+const es = new EventSource('/api/events');
+es.addEventListener('job_update', e => {
+  const j = JSON.parse(e.data);
+  if (!cachedStatus) cachedStatus = { jobs: [] };
+  const idx = (cachedStatus.jobs || []).findIndex(x => x.job_id === j.job_id);
+  if (idx >= 0) cachedStatus.jobs[idx] = j; else (cachedStatus.jobs = cachedStatus.jobs || []).unshift(j);
+  renderBatchJobs(cachedStatus.jobs);
+  if (j.status === 'ready') {
+    toast(`"${j.title}" dublyaji tayyor!`);
+    loadProjects();
+    loadStatus();
+  }
+});
+
+loadStatus();
+loadProjects();
+</script>
+</body>
+</html>

@@ -1,0 +1,996 @@
+#!/usr/bin/env python3
+"""UzDub Studio — Async Web Dubbing Studio & Batch Queue Server (aiohttp).
+
+Ishga tushirish:
+    ./envs/core/bin/python studio/server.py --port 8765
+Brauzerda ochish:
+    http://127.0.0.1:8765
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import wave
+from pathlib import Path
+from typing import Any
+
+from aiohttp import web
+
+ROOT = Path(__file__).resolve().parent.parent
+STUDIO_DIR = Path(__file__).resolve().parent
+WORK_DIR = ROOT / "work"
+OUTPUT_DIR = ROOT / "output"
+INPUT_DIR = ROOT / "input"
+ALIASES_FILE = ROOT / "pronunciation_aliases.json"
+PYTHON_BIN = str(ROOT / "envs/core/bin/python")
+FFMPEG_BIN = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
+FFPROBE_BIN = shutil.which("ffprobe") or "/opt/homebrew/bin/ffprobe"
+
+
+def load_env() -> dict[str, str]:
+    env = dict(os.environ)
+    env["PATH"] = f"/opt/homebrew/bin:/usr/local/bin:{env.get('PATH', '/usr/bin:/bin')}"
+    env_file = ROOT / ".env"
+    if env_file.exists():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if "=" in line and not line.startswith("#"):
+                k, v = line.split("=", 1)
+                env.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+    return env
+
+
+ENV = load_env()
+
+
+def safe_pid(rel_path: str) -> str:
+    return rel_path.replace("/", "__")
+
+
+def discover_projects() -> dict[str, dict[str, Any]]:
+    """work/ ichidagi barcha script.json li loyihalarni avtomatik topadi."""
+    found: dict[str, dict[str, Any]] = {}
+    if not WORK_DIR.exists():
+        return found
+
+    for sp in sorted(WORK_DIR.rglob("script.json")):
+        wdir = sp.parent
+        rel = str(wdir.relative_to(WORK_DIR))
+        if rel.startswith("pipeline_test") or rel.startswith("tts_smoke"):
+            continue
+        pid = safe_pid(rel)
+        # Mos voices.json ni topish (loyiha papkasida, ota papkada yoki root'da)
+        vpath = next(
+            (c for c in (wdir / "voices.json", wdir.parent / "voices.json", ROOT / "voices.json") if c.exists()),
+            ROOT / "voices.json",
+        )
+        # Mos output papkasini topish
+        out_candidates = [
+            OUTPUT_DIR / rel,
+            OUTPUT_DIR / rel.replace("/", "_"),
+            OUTPUT_DIR / "demonslayer_climax" if rel == "ep_demonslayer/climax" else OUTPUT_DIR / pid,
+            OUTPUT_DIR / "demonslayer_climax_phonetic" if rel == "ep_demonslayer/climax_phonetic" else OUTPUT_DIR / pid,
+            OUTPUT_DIR / "demonslayer_climax_ipa" if rel == "ep_demonslayer/climax_ipa" else OUTPUT_DIR / pid,
+        ]
+        odir = next((c for c in out_candidates if (c / "dub_elevenlabs.mp4").exists()), OUTPUT_DIR / pid)
+
+        try:
+            script = json.loads(sp.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+
+        # Asl video yo'lini topish
+        src_str = script.get("meta", {}).get("source", "")
+        src_path = Path(src_str)
+        if not src_path.is_absolute():
+            src_path = ROOT / src_str
+        if not src_path.exists() and (wdir / "source.mp4").exists():
+            src_path = wdir / "source.mp4"
+
+        dub_mp4 = odir / "dub_elevenlabs.mp4"
+        qa_path = wdir / "qa_report.json"
+        qa_issues = 0
+        if qa_path.exists():
+            try:
+                qa_issues = len(json.loads(qa_path.read_text(encoding="utf-8")).get("stt_issues", []))
+            except Exception:
+                pass
+
+        fit_path = wdir / "mix/elevenlabs/fit.json"
+        overruns = 0
+        if fit_path.exists():
+            try:
+                fit = json.loads(fit_path.read_text(encoding="utf-8"))
+                overruns = sum(1 for r in fit.get("lines", []) if r.get("status") == "SIG'MADI")
+            except Exception:
+                pass
+
+        found[pid] = {
+            "id": pid,
+            "name": script.get("meta", {}).get("title") or rel,
+            "rel": rel,
+            "work_dir": wdir,
+            "script_path": sp,
+            "voices_path": vpath,
+            "out_dir": odir,
+            "orig_video": src_path if src_path.exists() else None,
+            "dub_video": dub_mp4 if dub_mp4.exists() else None,
+            "srt_path": odir / "dub_elevenlabs.srt",
+            "duration": script.get("meta", {}).get("duration", 0),
+            "line_count": len(script.get("lines", [])),
+            "nonverbal_count": len(script.get("nonverbal", [])),
+            "qa_issues": qa_issues,
+            "overruns": overruns,
+            "has_dub": dub_mp4.exists(),
+            "has_vocals": (wdir / "01_separate/vocals.wav").exists(),
+        }
+    return found
+
+
+# ==================== LIVE SSE & BATCH QUEUE ====================
+SSE_SUBSCRIBERS: set[asyncio.Queue] = set()
+BATCH_JOBS: dict[str, dict[str, Any]] = {}
+DEMUCS_SEM = asyncio.Semaphore(1)   # M1 8GB RAM himoyasi (Cloud GPU'da 8-20 qilinadi)
+API_SEM = asyncio.Semaphore(3)      # ElevenLabs Starter parallel limiti
+
+
+def broadcast(event: str, data: dict[str, Any]) -> None:
+    payload = f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+    dead = []
+    for q in SSE_SUBSCRIBERS:
+        try:
+            q.put_nowait(payload)
+        except Exception:
+            dead.append(q)
+    for q in dead:
+        SSE_SUBSCRIBERS.discard(q)
+
+
+def update_job(job_id: str, **fields: Any) -> None:
+    if job_id in BATCH_JOBS:
+        BATCH_JOBS[job_id].update(fields)
+        BATCH_JOBS[job_id]["updated_at"] = time.strftime("%H:%M:%S")
+        broadcast("job_update", BATCH_JOBS[job_id])
+
+
+async def run_subproc(cmd: list[str], cwd: Path = ROOT) -> tuple[int, str]:
+    proc = await asyncio.create_subprocess_exec(
+        *cmd,
+        cwd=str(cwd),
+        env=ENV,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.STDOUT,
+    )
+    out, _ = await proc.communicate()
+    return proc.returncode or 0, out.decode("utf-8", errors="replace")
+
+
+# ==================== ELEVENLABS & CLAUDE HELPERS ====================
+def el_api_key() -> str:
+    k = ENV.get("ELEVENLABS_API_KEY", "")
+    if not k:
+        raise RuntimeError("ELEVENLABS_API_KEY .env da topilmadi")
+    return k
+
+
+def el_get_json(url: str) -> dict:
+    req = urllib.request.Request(url, headers={"xi-api-key": el_api_key()})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def el_multipart(url: str, fields: list[tuple[str, str]], file_field: str, file_path: Path, mime: str) -> dict:
+    b = f"----UzDubBoundary{int(time.time()*1000)}"
+    body = bytearray()
+    for k, v in fields:
+        body.extend(f"--{b}\r\nContent-Disposition: form-data; name=\"{k}\"\r\n\r\n{v}\r\n".encode())
+    body.extend(
+        f"--{b}\r\nContent-Disposition: form-data; name=\"{file_field}\"; filename=\"{file_path.name}\"\r\nContent-Type: {mime}\r\n\r\n".encode()
+    )
+    body.extend(file_path.read_bytes())
+    body.extend(f"\r\n--{b}--\r\n".encode())
+    req = urllib.request.Request(
+        url, data=bytes(body),
+        headers={"xi-api-key": el_api_key(), "Content-Type": f"multipart/form-data; boundary={b}"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=180) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def el_delete_voice(voice_id: str) -> None:
+    req = urllib.request.Request(
+        f"https://api.elevenlabs.io/v1/voices/{voice_id}",
+        headers={"xi-api-key": el_api_key()},
+        method="DELETE",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30):
+            pass
+    except Exception:
+        pass
+
+
+def _build_translation_prompt(utts: list[dict], source_lang: str) -> str:
+    payload = [
+        {"id": str(i + 1), "speaker": u["speaker"], "seconds": round(u["end"] - u["start"], 2), "text": u["text"]}
+        for i, u in enumerate(utts)
+    ]
+    return (
+        f"You are a professional Uzbek anime & movie dubbing director translating from {source_lang} into natural Uzbek (Latin script).\n"
+        "Rules:\n"
+        "1. Respect each line's 'seconds' budget (~5 syllables per second). Keep translations punchy and natural.\n"
+        "2. Spell out numbers in Uzbek words inside 'tts_text' (e.g. 'uch yuz ming', never '300000').\n"
+        "3. Avoid hyphens inside 'tts_text' that cause TTS pauses (write 'tilka pora', 'ko'z ko'z', 'Ool, ey!').\n"
+        "4. Add fitting ElevenLabs v4 emotion tags in 'el_tags' (e.g. '[serious]', '[curious]', '[angry] [shouting]', '[crying]', '[dramatic]', '[calm]').\n"
+        "5. Choose 'fx': 'studio' for normal dialogue, 'thought' for inner monologue, 'video' for screen/radio, 'pa' for announcements.\n"
+        "Return ONLY valid JSON array: [{\"id\":\"1\",\"uz\":\"...\",\"tts_text\":\"...\",\"el_tags\":\"...\",\"fx\":\"studio\"}].\n\n"
+        f"Lines:\n{json.dumps(payload, ensure_ascii=False)}"
+    )
+
+
+def _google_translate_free(text: str, sl: str = "auto", tl: str = "uz") -> str:
+    import urllib.parse
+    q = urllib.parse.urlencode({"client": "gtx", "sl": sl or "auto", "tl": tl, "dt": "t", "q": text})
+    req = urllib.request.Request(
+        f"https://translate.googleapis.com/translate_a/single?{q}",
+        headers={"User-Agent": "Mozilla/5.0"},
+    )
+    with urllib.request.urlopen(req, timeout=20) as r:
+        data = json.loads(r.read().decode("utf-8"))
+    return "".join(seg[0] for seg in data[0] if seg and seg[0]).strip()
+
+
+def translate_lines_auto(utts: list[dict], source_lang: str) -> list[dict]:
+    """Avto tarjima zanjiri: Gemini -> OpenAI -> Claude -> Bepul Google Translate (hech qachon yiqilmaydi!)."""
+    prompt = _build_translation_prompt(utts, source_lang)
+
+    # 1. Gemini API (bepul limit bor — GEMINI_API_KEY .env da bo'lsa birinchi ishlatiladi)
+    gem_key = ENV.get("GEMINI_API_KEY", "")
+    if gem_key:
+        try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gem_key}"
+            body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode("utf-8")
+            req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+            with urllib.request.urlopen(req, timeout=90) as r:
+                d = json.loads(r.read().decode("utf-8"))
+            txt = d["candidates"][0]["content"]["parts"][0]["text"]
+            m = re.search(r"\[.*\]", txt, flags=re.S)
+            if m:
+                return json.loads(m.group(0))
+        except Exception as e:
+            print(f"[translate] Gemini o'tkazib yuborildi: {e}", flush=True)
+
+    # 2. OpenAI API (OPENAI_API_KEY bo'lsa)
+    oai_key = ENV.get("OPENAI_API_KEY", "")
+    if oai_key:
+        try:
+            body = json.dumps({
+                "model": "gpt-4o-mini",
+                "messages": [{"role": "user", "content": prompt}],
+            }).encode("utf-8")
+            req = urllib.request.Request(
+                "https://api.openai.com/v1/chat/completions", data=body,
+                headers={"Authorization": f"Bearer {oai_key}", "Content-Type": "application/json"}, method="POST"
+            )
+            with urllib.request.urlopen(req, timeout=90) as r:
+                d = json.loads(r.read().decode("utf-8"))
+            txt = d["choices"][0]["message"]["content"]
+            m = re.search(r"\[.*\]", txt, flags=re.S)
+            if m:
+                return json.loads(m.group(0))
+        except Exception as e:
+            print(f"[translate] OpenAI o'tkazib yuborildi: {e}", flush=True)
+
+    # 3. Claude API (ANTHROPIC_API_KEY balansi bo'lsa)
+    ant_key = ENV.get("ANTHROPIC_API_KEY", "")
+    if ant_key:
+        try:
+            import anthropic
+            client = anthropic.Anthropic(api_key=ant_key)
+            resp = client.messages.create(
+                model="claude-sonnet-4-20250514", max_tokens=8192,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            txt = next(b.text for b in resp.content if b.type == "text").strip()
+            m = re.search(r"\[.*\]", txt, flags=re.S)
+            if m:
+                return json.loads(m.group(0))
+        except Exception as e:
+            print(f"[translate] Claude o'tkazib yuborildi (balans/xato): {e}", flush=True)
+
+    # 4. Bepul Google Translate fallback (0$, API kalitsiz ham ishlaydi!)
+    sl = source_lang if source_lang and source_lang != "auto" else "auto"
+    results = []
+    for i, u in enumerate(utts):
+        try:
+            uz = _google_translate_free(u["text"], sl=sl, tl="uz")
+        except Exception:
+            uz = u["text"]
+        tag = "[shouting]" if u["text"].endswith("!") else "[curious]" if u["text"].endswith("?") else "[serious]"
+        results.append({"id": str(i + 1), "uz": uz, "tts_text": uz, "el_tags": tag, "fx": "studio"})
+    return results
+
+
+async def process_batch_video(job_id: str, pid: str, video_path: Path, opts: dict[str, Any]) -> None:
+    """Bitta videoni to'liq avtomatik dublyaj qiladi (Demucs -> Scribe -> Tarjima -> Klon -> TTS -> Mix)."""
+    wdir = WORK_DIR / pid
+    odir = OUTPUT_DIR / pid
+    sep_dir = wdir / "01_separate"
+    refs_dir = wdir / "refs"
+    sep_dir.mkdir(parents=True, exist_ok=True)
+    refs_dir.mkdir(parents=True, exist_ok=True)
+    odir.mkdir(parents=True, exist_ok=True)
+
+    ephemeral_voice_ids: list[str] = []
+    try:
+        # 1. Audio ajratish + davomiylik
+        update_job(job_id, status="extracting", progress=8, message="Audio ajratilmoqda...")
+        rc, probe_out = await run_subproc([
+            FFPROBE_BIN, "-v", "error", "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1", str(video_path)
+        ])
+        dur = float(probe_out.strip() or 0.0)
+        orig_wav = sep_dir / "original.wav"
+        rc, out = await run_subproc([
+            FFMPEG_BIN, "-v", "error", "-y", "-i", str(video_path),
+            "-vn", "-ac", "2", "-ar", "44100", "-c:a", "pcm_s16le", str(orig_wav)
+        ])
+        if rc != 0:
+            raise RuntimeError(f"FFmpeg audio ajratish xatosi: {out[-300:]}")
+
+        # 2. Demucs (semaphore = 1 M1 Mac RAM himoyasi uchun!)
+        update_job(job_id, status="queued_demucs", progress=14, message="Demucs navbatida...")
+        async with DEMUCS_SEM:
+            update_job(job_id, status="separating", progress=20, message="Demucs: musiqa va ovoz ajratilmoqda...")
+            # MPS (M1 GPU) sinab ko'ramiz, bo'lmasa CPU
+            raw_dir = sep_dir / "raw"
+            rc, out = await run_subproc([
+                PYTHON_BIN, "-m", "demucs.separate", "-n", "htdemucs",
+                "--two-stems=vocals", "-d", "mps", "-o", str(raw_dir), str(orig_wav)
+            ])
+            if rc != 0:
+                rc, out = await run_subproc([
+                    PYTHON_BIN, "-m", "demucs.separate", "-n", "htdemucs",
+                    "--two-stems=vocals", "-d", "cpu", "-o", str(raw_dir), str(orig_wav)
+                ])
+            if rc != 0:
+                raise RuntimeError(f"Demucs xatosi: {out[-400:]}")
+            shutil.move(str(raw_dir / "htdemucs/original/vocals.wav"), str(sep_dir / "vocals.wav"))
+            shutil.move(str(raw_dir / "htdemucs/original/no_vocals.wav"), str(sep_dir / "no_vocals.wav"))
+            shutil.rmtree(raw_dir, ignore_errors=True)
+
+        # 3. ElevenLabs Scribe ASR + Diarization
+        update_job(job_id, status="asr", progress=45, message="Scribe ASR: matn va spikerlar aniqlanmoqda...")
+        voc_mp3 = sep_dir / "vocals_16k.mp3"
+        await run_subproc([
+            FFMPEG_BIN, "-v", "error", "-y", "-i", str(sep_dir / "vocals.wav"),
+            "-ac", "1", "-ar", "16000", "-c:a", "libmp3lame", "-b:a", "64k", str(voc_mp3)
+        ])
+        src_lang = opts.get("source_lang", "ru")
+        scribe_fields = [("model_id", "scribe_v1"), ("diarize", "true"), ("timestamps_granularity", "word")]
+        if src_lang and src_lang != "auto":
+            scribe_fields.append(("language_code", src_lang))
+        async with API_SEM:
+            asr_data = await asyncio.to_thread(
+                el_multipart, "https://api.elevenlabs.io/v1/speech-to-text",
+                scribe_fields, "file", voc_mp3, "audio/mpeg"
+            )
+        (wdir / "02_asr").mkdir(exist_ok=True)
+        (wdir / "02_asr/scribe.json").write_text(json.dumps(asr_data, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        words = [w for w in asr_data.get("words", []) if w.get("type") == "word"]
+        utts: list[dict[str, Any]] = []
+        for w in words:
+            spk = w.get("speaker_id") or "speaker_0"
+            st, en, txt = float(w["start"]), float(w["end"]), w["text"]
+            if utts and utts[-1]["speaker"] == spk and st - utts[-1]["end"] <= 0.50 and not utts[-1]["text"].endswith((".", "!", "?")):
+                utts[-1]["end"] = en
+                utts[-1]["text"] += " " + txt
+            else:
+                utts.append({"speaker": spk, "start": st, "end": en, "text": txt})
+        # Juda qisqa 1 harfli nafas/reaksiyalarni (masalan "М?", "А") filtrlaymiz (auto-reactions ularni baribir saqlaydi)
+        utts = [u for u in utts if len(re.sub(r"[^A-Za-zА-Яа-яЁё0-9]+", "", u["text"])) >= 3]
+        if not utts:
+            raise RuntimeError("Videoda nutq topilmadi.")
+
+        # 4. Tarjima (Gemini -> OpenAI -> Claude -> Bepul Google Translate)
+        update_job(job_id, status="translating", progress=58, message=f"O'zbekchaga tarjima qilinmoqda ({len(utts)} qator)...")
+        tr_list = await asyncio.to_thread(translate_lines_auto, utts, src_lang)
+        tr_map = {str(x["id"]): x for x in tr_list}
+
+        lines = []
+        speakers_seen = []
+        for i, u in enumerate(utts):
+            lid = str(i + 1)
+            if u["speaker"] not in speakers_seen:
+                speakers_seen.append(u["speaker"])
+            nxt_st = utts[i + 1]["start"] if i + 1 < len(utts) else min(dur, u["end"] + 1.0)
+            tr = tr_map.get(lid, {})
+            uz = tr.get("uz") or u["text"]
+            lines.append({
+                "id": lid,
+                "speaker": u["speaker"],
+                "start": round(u["start"], 2),
+                "end": round(u["end"], 2),
+                "max_end": round(max(u["end"] + 0.15, nxt_st - 0.06), 2),
+                "src": u["text"],
+                "uz": uz,
+                "tts_text": tr.get("tts_text") or uz,
+                "fx": tr.get("fx") or "studio",
+                "emotion": {"el_tags": tr.get("el_tags") or "[serious]"},
+            })
+
+        script = {
+            "meta": {
+                "title": opts.get("title") or video_path.stem,
+                "source": str(video_path.relative_to(ROOT)),
+                "duration": round(dur, 2),
+                "source_lang": src_lang,
+            },
+            "characters": {s: {"name": s} for s in speakers_seen},
+            "lines": lines,
+            "nonverbal": [],
+        }
+        (wdir / "script.json").write_text(json.dumps(script, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+        # 4.5. Avto-Kasting (ovoz chastotasi/jinsi) + Avto-Akustika (sahna exosi/masofasi)
+        update_job(job_id, status="casting", progress=62, message="Avto-Kasting (Hz/jins) va Avto-Akustika tahlili...")
+        ac_cmd = [
+            PYTHON_BIN, str(ROOT / "tools/auto_cast.py"),
+            "--work", str(wdir),
+            "--script", str(wdir / "script.json"),
+            "--apply-acoustics",
+            "--split-outliers",
+        ]
+        ac_rc, ac_out = await run_subproc(ac_cmd)
+        # script.json yangilangan bo'lishi mumkin (ajratilgan ayol/bola qatorlari + kino akustikasi)
+        script = json.loads((wdir / "script.json").read_text(encoding="utf-8"))
+        lines = script.get("lines", [])
+        speakers_seen = list(dict.fromkeys(l["speaker"] for l in lines))
+        ac_report = {}
+        ac_rep_p = wdir / "auto_cast_report.json"
+        if ac_rep_p.exists():
+            ac_report = json.loads(ac_rep_p.read_text(encoding="utf-8"))
+
+        # 5. Aqlli Kasting & Ovoz klonlash (>=18s asosiy rollar klonlanadi, qisqa rollar voice_bank/arxetipdan tanlanadi)
+        update_job(job_id, status="cloning", progress=68, message=f"Aqlli kasting va ovoz tanlash ({len(speakers_seen)} rol)...")
+        sys.path.insert(0, str(ROOT / "tools"))
+        import auto_cast as ac_mod  # noqa: E402
+        bank_cfg = ac_mod.load_voice_bank()
+        min_clone_sec = float(bank_cfg.get("min_clone_sec", 18.0))
+
+        voices_cfg: dict[str, Any] = {
+            "elevenlabs": {
+                "model_id": "eleven_v4",
+                "language_code": "uz",
+                "use_context": True,
+            }
+        }
+        existing_vs = await asyncio.to_thread(el_get_json, "https://api.elevenlabs.io/v1/voices")
+        all_el_voices = existing_vs.get("voices", [])
+        used_bank_ids: set[str] = set()
+        cast_speakers = ac_report.get("casting", {}).get("speakers", {})
+
+        with wave.open(str(sep_dir / "vocals.wav"), "rb") as vw:
+            sr, ch, sw = vw.getframerate(), vw.getnchannels(), vw.getsampwidth()
+            for spk in speakers_seen:
+                cinfo = cast_speakers.get(spk, {})
+                arch = cinfo.get("archetype") or script.get("characters", {}).get(spk, {}).get("archetype") or "male_mid"
+                outlier_set = set(cinfo.get("outlier_line_ids", []))
+                spans = [(l["start"], l["end"]) for l in lines if l["speaker"] == spk and str(l["id"]) not in outlier_set]
+                if not spans:
+                    spans = [(l["start"], l["end"]) for l in lines if l["speaker"] == spk]
+                total_d = 0.0
+                chunks = []
+                for st, en in spans:
+                    if total_d >= 45.0:
+                        break
+                    vw.setpos(max(0, int(st * sr)))
+                    chunks.append(vw.readframes(int((en - st) * sr)))
+                    total_d += (en - st)
+                ref_p = refs_dir / f"{spk}_ref.wav"
+                with wave.open(str(ref_p), "wb") as ow:
+                    ow.setnchannels(ch); ow.setsampwidth(sw); ow.setframerate(sr)
+                    ow.writeframes(b"".join(chunks))
+
+                vid, vname = "", spk
+                if opts.get("auto_clone", True) and total_d >= min_clone_sec:
+                    try:
+                        cname = f"Tmp_{pid[:12]}_{spk}"
+                        res = await asyncio.to_thread(
+                            el_multipart, "https://api.elevenlabs.io/v1/voices/add",
+                            [("name", cname), ("description", f"Auto clone ({arch}) for {pid} {spk}"), ("remove_background_noise", "true")],
+                            "files", ref_p, "audio/wav",
+                        )
+                        vid, vname = res["voice_id"], cname
+                        if opts.get("ephemeral_clones", True):
+                            ephemeral_voice_ids.append(vid)
+                    except Exception:
+                        vid, vname = ac_mod.match_elevenlabs_voice(arch, bank_cfg, all_el_voices, used_bank_ids)
+                else:
+                    # 18 soniyadan kam epizodik rol (bola, ayol, askar) -> yomon klon o'rniga toza arxetip!
+                    vid, vname = ac_mod.match_elevenlabs_voice(arch, bank_cfg, all_el_voices, used_bank_ids)
+
+                arch_cfg = bank_cfg.get("archetypes", {}).get(arch, {})
+                voices_cfg["elevenlabs"][spk] = {
+                    "voice_id": vid,
+                    "voice_name": vname,
+                    "archetype": arch,
+                    "stability": float(arch_cfg.get("stability", 0.48)),
+                    "seed": 1986,
+                }
+        (wdir / "voices.json").write_text(json.dumps(voices_cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+        # 6. Parallel ElevenLabs TTS + Mix
+        update_job(job_id, status="tts", progress=76, message=f"ElevenLabs TTS ({len(lines)} qator, 3 parallel oqim)...")
+        max_tempo = str(opts.get("max_tempo", 1.25))
+        cmd = [
+            PYTHON_BIN, str(ROOT / "dub.py"),
+            "--video", str(video_path),
+            "--work", str(wdir),
+            "--script", str(wdir / "script.json"),
+            "--voices", str(wdir / "voices.json"),
+            "--engine", "elevenlabs",
+            "--stages", "tts,mix,check",
+            "--out-dir", str(odir),
+            "--allow-paid",
+            "--paid-char-budget", str(opts.get("char_budget", 20000)),
+            "--tts-workers", str(opts.get("tts_workers", 3)),
+            "--max-tempo", max_tempo,
+        ]
+        if not opts.get("keep_nonverbal", True):
+            cmd.append("--no-keep-nonverbal")
+        rc, out = await run_subproc(cmd)
+        if rc != 0:
+            raise RuntimeError(f"dub.py xatosi: {out[-500:]}")
+
+        update_job(job_id, status="ready", progress=100, message="Tayyor!", project_id=pid)
+    except Exception as e:
+        update_job(job_id, status="error", message=str(e)[:400])
+    finally:
+        # 20-30 video batch'da 10-slot limiti to'lib qolmasligi uchun vaqtincha klonlarni tozalash
+        for vid in ephemeral_voice_ids:
+            await asyncio.to_thread(el_delete_voice, vid)
+
+
+# ==================== HTTP ROUTES ====================
+async def handle_index(request: web.Request) -> web.Response:
+    html = (STUDIO_DIR / "index.html").read_text(encoding="utf-8")
+    return web.Response(text=html, content_type="text/html")
+
+
+async def handle_status(request: web.Request) -> web.Response:
+    sub_info: dict[str, Any] = {}
+    clones: list[dict[str, str]] = []
+    try:
+        sub = await asyncio.to_thread(el_get_json, "https://api.elevenlabs.io/v1/user/subscription")
+        sub_info = {
+            "tier": sub.get("tier"),
+            "used": sub.get("character_count", 0),
+            "limit": sub.get("character_limit", 0),
+            "remaining": sub.get("character_limit", 0) - sub.get("character_count", 0),
+            "voice_limit": sub.get("voice_limit", 10),
+        }
+        vs = await asyncio.to_thread(el_get_json, "https://api.elevenlabs.io/v1/voices")
+        clones = [{"name": v["name"], "voice_id": v["voice_id"]} for v in vs.get("voices", []) if v.get("category") == "cloned"]
+    except Exception as e:
+        sub_info = {"error": str(e)}
+    return web.json_response({
+        "elevenlabs": sub_info,
+        "clones": clones,
+        "jobs": list(BATCH_JOBS.values()),
+    })
+
+
+async def handle_list_projects(request: web.Request) -> web.Response:
+    projs = discover_projects()
+    items = [
+        {k: v for k, v in p.items() if not isinstance(v, Path)}
+        for p in projs.values()
+    ]
+    return web.json_response({"projects": items})
+
+
+async def handle_get_project(request: web.Request) -> web.Response:
+    pid = request.match_info["pid"]
+    projs = discover_projects()
+    p = projs.get(pid)
+    if not p:
+        return web.json_response({"error": "Loyiha topilmadi"}, status=404)
+
+    script = json.loads(p["script_path"].read_text(encoding="utf-8"))
+    voices = json.loads(p["voices_path"].read_text(encoding="utf-8")) if p["voices_path"].exists() else {}
+    fit = {}
+    fit_p = p["work_dir"] / "mix/elevenlabs/fit.json"
+    if fit_p.exists():
+        fit = {str(r["id"]): r for r in json.loads(fit_p.read_text(encoding="utf-8")).get("lines", [])}
+    qa = {}
+    qa_p = p["work_dir"] / "qa_report.json"
+    if qa_p.exists():
+        qa_raw = json.loads(qa_p.read_text(encoding="utf-8"))
+        qa = {str(x["id"]): x for x in qa_raw.get("stt_issues", [])}
+    manifest = {}
+    man_p = p["work_dir"] / "tts/elevenlabs/manifest.json"
+    if man_p.exists():
+        manifest = json.loads(man_p.read_text(encoding="utf-8"))
+    auto_cast = {}
+    ac_p = p["work_dir"] / "auto_cast_report.json"
+    if ac_p.exists():
+        auto_cast = json.loads(ac_p.read_text(encoding="utf-8"))
+
+    el_voices = voices.get("elevenlabs", {})
+    speakers = [k for k, v in el_voices.items() if isinstance(v, dict) and "voice_id" in v]
+
+    return web.json_response({
+        "id": pid,
+        "name": p["name"],
+        "has_dub": p["has_dub"],
+        "has_orig": p["orig_video"] is not None,
+        "has_vocals": p["has_vocals"],
+        "script": script,
+        "speakers": speakers,
+        "fit": fit,
+        "qa": qa,
+        "manifest": manifest,
+        "auto_cast": auto_cast,
+    })
+
+
+async def handle_update_line(request: web.Request) -> web.Response:
+    pid = request.match_info["pid"]
+    lid = request.match_info["lid"]
+    p = discover_projects().get(pid)
+    if not p:
+        return web.json_response({"error": "Loyiha topilmadi"}, status=404)
+    body = await request.json()
+    script = json.loads(p["script_path"].read_text(encoding="utf-8"))
+    target = next((l for l in script["lines"] if str(l["id"]) == str(lid)), None)
+    if not target:
+        return web.json_response({"error": "Qator topilmadi"}, status=404)
+
+    for key in ("uz", "tts_text", "speaker", "fx"):
+        if key in body:
+            target[key] = body[key]
+    for fkey in ("start", "end", "max_end"):
+        if fkey in body and body[fkey] is not None:
+            target[fkey] = round(float(body[fkey]), 2)
+    if "reverb_wet" in body:
+        val = body["reverb_wet"]
+        if val is None or val == "":
+            target.pop("reverb_wet", None)
+        else:
+            target["reverb_wet"] = round(float(val), 3)
+    if "el_tags" in body:
+        target.setdefault("emotion", {})["el_tags"] = body["el_tags"]
+
+    p["script_path"].write_text(json.dumps(script, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return web.json_response({"ok": True, "line": target})
+
+
+async def handle_regen_line(request: web.Request) -> web.Response:
+    pid = request.match_info["pid"]
+    lid = request.match_info["lid"]
+    p = discover_projects().get(pid)
+    if not p:
+        return web.json_response({"error": "Loyiha topilmadi"}, status=404)
+    if not p["orig_video"]:
+        return web.json_response({"error": "Asl video topilmadi"}, status=400)
+
+    cmd = [
+        PYTHON_BIN, str(ROOT / "dub.py"),
+        "--video", str(p["orig_video"]),
+        "--work", str(p["work_dir"]),
+        "--script", str(p["script_path"]),
+        "--voices", str(p["voices_path"]),
+        "--engine", "elevenlabs",
+        "--stages", "tts",
+        "--lines", str(lid),
+        "--force",
+        "--allow-paid",
+        "--paid-char-budget", "50000",
+    ]
+    rc, out = await run_subproc(cmd)
+    if rc != 0:
+        return web.json_response({"error": out[-600:]}, status=500)
+    man = json.loads((p["work_dir"] / "tts/elevenlabs/manifest.json").read_text(encoding="utf-8"))
+    return web.json_response({"ok": True, "manifest": man.get(str(lid)), "log": out[-400:]})
+
+
+async def handle_remix(request: web.Request) -> web.Response:
+    pid = request.match_info["pid"]
+    p = discover_projects().get(pid)
+    if not p:
+        return web.json_response({"error": "Loyiha topilmadi"}, status=404)
+    if not p["orig_video"]:
+        return web.json_response({"error": "Asl video topilmadi"}, status=400)
+
+    body = {}
+    try:
+        body = await request.json()
+    except Exception:
+        pass
+
+    cmd = [
+        PYTHON_BIN, str(ROOT / "dub.py"),
+        "--video", str(p["orig_video"]),
+        "--work", str(p["work_dir"]),
+        "--script", str(p["script_path"]),
+        "--voices", str(p["voices_path"]),
+        "--engine", "elevenlabs",
+        "--stages", "mix,check",
+        "--out-dir", str(p["out_dir"]),
+        "--max-tempo", str(body.get("max_tempo", 1.20)),
+    ]
+    if body.get("keep_nonverbal", True) is False:
+        cmd.append("--no-keep-nonverbal")
+    if body.get("studio_fx", True) is False:
+        cmd.append("--no-studio-fx")
+
+    rc, out = await run_subproc(cmd)
+    if rc != 0:
+        return web.json_response({"error": out[-600:]}, status=500)
+    return web.json_response({"ok": True, "log": out[-800:], "ts": int(time.time())})
+
+
+async def handle_run_qa(request: web.Request) -> web.Response:
+    pid = request.match_info["pid"]
+    p = discover_projects().get(pid)
+    if not p:
+        return web.json_response({"error": "Loyiha topilmadi"}, status=404)
+    cmd = [
+        PYTHON_BIN, str(ROOT / "tools/qa_dub.py"),
+        "--work", str(p["work_dir"]),
+        "--script", str(p["script_path"]),
+    ]
+    rc, out = await run_subproc(cmd)
+    if rc != 0:
+        return web.json_response({"error": out[-600:]}, status=500)
+    qa_p = p["work_dir"] / "qa_report.json"
+    rep = json.loads(qa_p.read_text(encoding="utf-8")) if qa_p.exists() else {}
+    return web.json_response({"ok": True, "report": rep, "log": out[-600:]})
+
+
+async def handle_run_auto_cast(request: web.Request) -> web.Response:
+    """Avto-Kasting (Hz/jins tahlili) + Avto-Akustika (kino xona/masofa FX) — 0 kredit!"""
+    pid = request.match_info["pid"]
+    p = discover_projects().get(pid)
+    if not p:
+        return web.json_response({"error": "Loyiha topilmadi"}, status=404)
+    body = await request.json() if request.can_read_body else {}
+    cmd = [
+        PYTHON_BIN, str(ROOT / "tools/auto_cast.py"),
+        "--work", str(p["work_dir"]),
+        "--script", str(p["script_path"]),
+    ]
+    if body.get("apply_acoustics", True):
+        cmd.append("--apply-acoustics")
+    if body.get("split_outliers", False):
+        cmd.append("--split-outliers")
+    rc, out = await run_subproc(cmd)
+    if rc != 0:
+        return web.json_response({"error": out[-600:]}, status=500)
+    ac_p = p["work_dir"] / "auto_cast_report.json"
+    rep = json.loads(ac_p.read_text(encoding="utf-8")) if ac_p.exists() else {}
+    return web.json_response({"ok": True, "report": rep, "log": out[-800:]})
+
+
+async def handle_upload_batch(request: web.Request) -> web.Response:
+    """1 ta yoki 20-30 ta videoni oqimli (streaming) yuklash va parallel navbatga qo'yish."""
+    reader = await request.multipart()
+    opts: dict[str, Any] = {
+        "source_lang": "ru",
+        "auto_clone": True,
+        "ephemeral_clones": True,
+        "keep_nonverbal": True,
+        "max_tempo": 1.25,
+        "tts_workers": 3,
+    }
+    uploaded: list[tuple[str, str, Path]] = []
+    studio_in = INPUT_DIR / "studio"
+    studio_in.mkdir(parents=True, exist_ok=True)
+
+    while True:
+        part = await reader.next()
+        if part is None:
+            break
+        if part.name in ("source_lang", "max_tempo", "tts_workers"):
+            opts[part.name] = (await part.text()).strip()
+        elif part.name in ("auto_clone", "ephemeral_clones", "keep_nonverbal"):
+            opts[part.name] = (await part.text()).strip().lower() in ("1", "true", "yes", "on")
+        elif part.filename:
+            raw_name = Path(part.filename).name
+            slug = re.sub(r"[^A-Za-z0-9_-]+", "_", Path(raw_name).stem).strip("_")[:28] or "video"
+            ext = Path(raw_name).suffix or ".mp4"
+            pid = f"studio_{int(time.time())}_{len(uploaded)+1:02d}_{slug}"
+            dst = studio_in / f"{pid}{ext}"
+            with open(dst, "wb") as f:
+                while True:
+                    chunk = await part.read_chunk(1024 * 1024)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+            uploaded.append((pid, raw_name, dst))
+
+    if not uploaded:
+        return web.json_response({"error": "Hech qanday video fayl yuklanmadi"}, status=400)
+
+    created_jobs = []
+    for pid, orig_name, vpath in uploaded:
+        job_id = pid
+        job = {
+            "job_id": job_id,
+            "project_id": pid,
+            "title": orig_name,
+            "status": "queued",
+            "progress": 2,
+            "message": "Navbatda...",
+            "updated_at": time.strftime("%H:%M:%S"),
+        }
+        BATCH_JOBS[job_id] = job
+        broadcast("job_update", job)
+        job_opts = {**opts, "title": Path(orig_name).stem}
+        asyncio.create_task(process_batch_video(job_id, pid, vpath, job_opts))
+        created_jobs.append(job)
+
+    return web.json_response({"ok": True, "count": len(created_jobs), "jobs": created_jobs})
+
+
+async def handle_media(request: web.Request) -> web.StreamResponse:
+    pid = request.match_info["pid"]
+    kind = request.match_info["kind"]
+    p = discover_projects().get(pid)
+    if not p:
+        return web.Response(status=404, text="Loyiha topilmadi")
+
+    if kind == "dub_video" and p["dub_video"] and p["dub_video"].exists():
+        return web.FileResponse(p["dub_video"])
+    if kind == "orig_video" and p["orig_video"] and p["orig_video"].exists():
+        return web.FileResponse(p["orig_video"])
+    if kind == "srt" and p["srt_path"].exists():
+        return web.FileResponse(
+            p["srt_path"],
+            headers={"Content-Disposition": f'attachment; filename="{pid}.srt"'},
+        )
+    if kind == "download_mp4" and p["dub_video"] and p["dub_video"].exists():
+        return web.FileResponse(
+            p["dub_video"],
+            headers={"Content-Disposition": f'attachment; filename="{pid}_uzbek.mp4"'},
+        )
+    return web.Response(status=404, text="Fayl topilmadi")
+
+
+async def handle_line_audio(request: web.Request) -> web.StreamResponse:
+    pid = request.match_info["pid"]
+    which = request.match_info["which"]
+    lid = request.match_info["lid"]
+    p = discover_projects().get(pid)
+    if not p:
+        return web.Response(status=404)
+
+    if which == "tts":
+        man_p = p["work_dir"] / "tts/elevenlabs/manifest.json"
+        if not man_p.exists():
+            return web.Response(status=404)
+        man = json.loads(man_p.read_text(encoding="utf-8"))
+        m = man.get(str(lid))
+        if not m:
+            return web.Response(status=404)
+        wav = ROOT / m["wav"]
+        return web.FileResponse(wav) if wav.exists() else web.Response(status=404)
+
+    if which == "orig":
+        voc_p = p["work_dir"] / "01_separate/vocals.wav"
+        if not voc_p.exists():
+            return web.Response(status=404)
+        script = json.loads(p["script_path"].read_text(encoding="utf-8"))
+        line = next((l for l in script["lines"] if str(l["id"]) == str(lid)), None)
+        if not line:
+            return web.Response(status=404)
+        buf = io.BytesIO()
+        with wave.open(str(voc_p), "rb") as w:
+            sr, ch, sw = w.getframerate(), w.getnchannels(), w.getsampwidth()
+            s0 = max(0, int((line["start"] - 0.05) * sr))
+            e0 = min(w.getnframes(), int((line["end"] + 0.10) * sr))
+            w.setpos(s0)
+            frames = w.readframes(max(1, e0 - s0))
+        with wave.open(buf, "wb") as o:
+            o.setnchannels(ch); o.setsampwidth(sw); o.setframerate(sr)
+            o.writeframes(frames)
+        return web.Response(body=buf.getvalue(), content_type="audio/wav")
+
+    return web.Response(status=404)
+
+
+async def handle_get_aliases(request: web.Request) -> web.Response:
+    if ALIASES_FILE.exists():
+        data = json.loads(ALIASES_FILE.read_text(encoding="utf-8"))
+    else:
+        data = {"aliases": []}
+    return web.json_response(data)
+
+
+async def handle_put_aliases(request: web.Request) -> web.Response:
+    body = await request.json()
+    aliases = body.get("aliases", [])
+    ALIASES_FILE.write_text(
+        json.dumps({"_izoh": "Global Phonetic Spelling (alias) qoidalari", "aliases": aliases}, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return web.json_response({"ok": True, "count": len(aliases)})
+
+
+async def handle_delete_voice(request: web.Request) -> web.Response:
+    vid = request.match_info["vid"]
+    await asyncio.to_thread(el_delete_voice, vid)
+    return web.json_response({"ok": True, "deleted": vid})
+
+
+async def handle_sse(request: web.Request) -> web.StreamResponse:
+    resp = web.StreamResponse(headers={
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache",
+        "Connection": "keep-alive",
+    })
+    await resp.prepare(request)
+    q: asyncio.Queue = asyncio.Queue()
+    SSE_SUBSCRIBERS.add(q)
+    try:
+        # Mavjud batch holatini darhol yuborish
+        for j in BATCH_JOBS.values():
+            await resp.write(f"event: job_update\ndata: {json.dumps(j, ensure_ascii=False)}\n\n".encode())
+        while True:
+            try:
+                msg = await asyncio.wait_for(q.get(), timeout=20.0)
+                await resp.write(msg.encode("utf-8"))
+            except asyncio.TimeoutError:
+                await resp.write(b": ping\n\n")
+    except Exception:
+        pass
+    finally:
+        SSE_SUBSCRIBERS.discard(q)
+    return resp
+
+
+def create_app() -> web.Application:
+    app = web.Application(client_max_size=4 * 1024 * 1024 * 1024)  # 4 GB gacha video yuklash
+    app.router.add_get("/", handle_index)
+    app.router.add_get("/api/status", handle_status)
+    app.router.add_get("/api/projects", handle_list_projects)
+    app.router.add_get("/api/projects/{pid}", handle_get_project)
+    app.router.add_post("/api/projects/upload", handle_upload_batch)
+    app.router.add_put("/api/projects/{pid}/lines/{lid}", handle_update_line)
+    app.router.add_post("/api/projects/{pid}/lines/{lid}/regen", handle_regen_line)
+    app.router.add_post("/api/projects/{pid}/remix", handle_remix)
+    app.router.add_post("/api/projects/{pid}/qa", handle_run_qa)
+    app.router.add_post("/api/projects/{pid}/auto-cast", handle_run_auto_cast)
+    app.router.add_get("/api/projects/{pid}/media/{kind}", handle_media)
+    app.router.add_get("/api/projects/{pid}/line_audio/{which}/{lid}", handle_line_audio)
+    app.router.add_get("/api/aliases", handle_get_aliases)
+    app.router.add_put("/api/aliases", handle_put_aliases)
+    app.router.add_delete("/api/voices/{vid}", handle_delete_voice)
+    app.router.add_get("/api/events", handle_sse)
+    return app
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="UzDub Studio Web Server")
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8765)
+    a = ap.parse_args()
+    print(f"🎬 UzDub Studio ishga tushdi: http://{a.host}:{a.port}", flush=True)
+    web.run_app(create_app(), host=a.host, port=a.port, print=None)
+
+
+if __name__ == "__main__":
+    main()

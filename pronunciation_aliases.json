@@ -1,0 +1,14 @@
+{
+  "_izoh": "Global o'zbekcha Phonetic Spelling (alias) qoidalari. Subtitr (uz) toza qoladi, faqat ElevenLabs TTS ga yuborilayotganda avtomatik almashtiriladi.",
+  "aliases": [
+    { "match": "la'nati", "replace": "laanati", "note": "Tutuq belgisi keskin uzilmasdan tabiiy cho'ziq o'qilishi" },
+    { "match": "La'nati", "replace": "Laanati", "note": "Bosh harf varianti" },
+    { "match": "Ol-e!", "replace": "Ool, ey!", "note": "Ispancha 'Olé!' emas, jahldor o'zbekcha 'Ol, ey!'" },
+    { "match": "ol-e!", "replace": "ool, ey!", "note": "Kichik harf varianti" },
+    { "match": "tilka-pora", "replace": "tilka pora", "note": "Chiziqcha pauzasiz ravon o'qilishi" },
+    { "match": "ko'z-ko'z", "replace": "ko'z ko'z", "note": "Chiziqcha pauzasiz ravon o'qilishi" },
+    { "match": "o'tar-o'tmas", "replace": "o'tar o'tmas", "note": "Chiziqcha pauzasiz ravon o'qilishi" },
+    { "match": "ertami-kech", "replace": "ertami kech", "note": "Chiziqcha pauzasiz ravon o'qilishi" },
+    { "match": "internet-kafe", "replace": "internet kafe", "note": "Chiziqcha pauzasiz ravon o'qilishi" }
+  ]
+}

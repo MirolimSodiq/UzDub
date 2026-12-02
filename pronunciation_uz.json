@@ -1,0 +1,126 @@
+{
+  "name": "Uzbek_Anime_Dublyaj_IPA",
+  "description": "O'zbek tili anime dublyaji uchun IPA fonetik va alias talaffuz lug'ati (ElevenLabs v4)",
+  "language": "uz",
+  "rules": [
+    {
+      "string_to_replace": "Totsumura",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "totsuˈmuɾɑ",
+      "note": "6-qator personaj ismi (avval 'totsim urug'' deb o'qilardi)"
+    },
+    {
+      "string_to_replace": "Ryuunosuke",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ɾjuːnoˈsuke",
+      "note": "8-qator personaj ismi (subtitr shakli)"
+    },
+    {
+      "string_to_replace": "Ryunosuke",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ɾjunoˈsuke",
+      "note": "8-qator personaj ismi (qisqa shakli)"
+    },
+    {
+      "string_to_replace": "Ushioning",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "uˈʃioniŋ",
+      "note": "9-qator personaj ismi + qaratqich kelishigi"
+    },
+    {
+      "string_to_replace": "Ushio",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "uˈʃio",
+      "note": "Personaj ismi"
+    },
+    {
+      "string_to_replace": "G-ku",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ˈgeku",
+      "note": "10-qator: chiziqcha pauzasiz aniq 'Geku' o'qilishi"
+    },
+    {
+      "string_to_replace": "Geku",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ˈgeku",
+      "note": "10-qator: avval 'gakku/keku' deb eshitilardi"
+    },
+    {
+      "string_to_replace": "ahmoq",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ɑhˈmɒq",
+      "note": "10-qator: aniq 'h' va chuqur 'q' bilan (avval 'ammoq' chiqardi)"
+    },
+    {
+      "string_to_replace": "Qoningiz",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qɒniŋˈgiz",
+      "note": "5-qator: 'o' va 'o'' chalkashmasligi uchun aniq /qɒ/"
+    },
+    {
+      "string_to_replace": "Hushim",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "huˈʃim",
+      "note": "2-qator: yumshoq o'zbekcha /h/ va /ʃ/"
+    },
+    {
+      "string_to_replace": "oqyapti-ku",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ɒqjɑptiˈku",
+      "note": "5-qator: jonli o'zbekcha talaffuz"
+    },
+    {
+      "string_to_replace": "ketyapti",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ketjɑpˈti",
+      "note": "2-qator: jonli o'zbekcha talaffuz"
+    },
+    {
+      "string_to_replace": "o'zbek",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ozˈbek",
+      "note": "o' = yopiq /o/ (o = /ɒ/ dan farqli)"
+    },
+    {
+      "string_to_replace": "o'zi",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "oˈzi",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "bo'ldi",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "bolˈdi",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "g'alati",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ʁɑlɑˈti",
+      "note": "g' = chuqur uvulyar /ʁ/"
+    },
+    {
+      "string_to_replace": "yaxshi",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "jɑχˈʃi",
+      "note": "x = uvulyar /χ/"
+    }
+  ]
+}

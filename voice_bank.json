@@ -1,0 +1,122 @@
+{
+  "_izoh": "O'zbekcha kino dublyaj ovoz arxetiplari bazasi. 18 soniyadan kam gapiradigan yoki ikkinchi darajali personajlar yomon sifatda klonlanmaydi — ularning ovoz chastotasi (Hz) va tembriga qarab shu bazadagi eng mos ovoz avtomatik tanlanadi. O'zbekcha MP3 namunalarni voice_bank_samples/<arxetip>.mp3 ga tashlab, tools/auto_cast.py --build-bank ni ishga tushiring.",
+  "min_clone_sec": 18.0,
+  "archetypes": {
+    "male_bass": {
+      "label": "Qalin bass erkak (sherif / qariya / boss)",
+      "gender": "male",
+      "f0_range_hz": [
+        65,
+        118
+      ],
+      "voice_id": "DGIdFZZO3tyncanG9Jxs",
+      "voice_name": "UzBank_male_bass",
+      "stability": 0.45,
+      "el_hints": [
+        "deep",
+        "bass",
+        "raspy",
+        "old",
+        "gruff",
+        "authoritative",
+        "baritone"
+      ],
+      "sample_file": "voice_bank_samples/male_bass_user.mp3",
+      "alt_voice_id": "8lvb1biV3lLKhhpulQic",
+      "alt_voice_name": "UzBank_mentor_bass"
+    },
+    "male_mid": {
+      "label": "O'rta bariton erkak (bosh qahramon)",
+      "gender": "male",
+      "f0_range_hz": [
+        118,
+        155
+      ],
+      "voice_id": "tqWdWzlMc0DI8KkIRwXw",
+      "voice_name": "UzBank_male_mid",
+      "stability": 0.46,
+      "el_hints": [
+        "middle aged",
+        "calm",
+        "narrative",
+        "confident",
+        "american",
+        "male"
+      ],
+      "sample_file": "voice_bank_samples/male_mid.mp3"
+    },
+    "male_young": {
+      "label": "Yosh yigit / ingichka erkak",
+      "gender": "male",
+      "f0_range_hz": [
+        155,
+        195
+      ],
+      "voice_id": "7C8MUqRw2hMi5UCZzeuo",
+      "voice_name": "UzBank_male_young",
+      "stability": 0.48,
+      "el_hints": [
+        "young",
+        "energetic",
+        "male",
+        "casual"
+      ],
+      "sample_file": "voice_bank_samples/male_young.mp3"
+    },
+    "female_mid": {
+      "label": "Ayol (o'rta tembr / qahramon)",
+      "gender": "female",
+      "f0_range_hz": [
+        185,
+        255
+      ],
+      "voice_id": "UZt6gdFiCitfO9Yc4JV4",
+      "voice_name": "UzBank_female_mid",
+      "stability": 0.48,
+      "el_hints": [
+        "female",
+        "woman",
+        "middle aged",
+        "confident",
+        "calm"
+      ],
+      "sample_file": "voice_bank_samples/female_mid.mp3"
+    },
+    "female_young": {
+      "label": "Yosh qiz (ingichka / yorqin)",
+      "gender": "female",
+      "f0_range_hz": [
+        240,
+        320
+      ],
+      "voice_id": "",
+      "voice_name": "",
+      "stability": 0.48,
+      "el_hints": [
+        "young",
+        "female",
+        "girl",
+        "bright",
+        "expressive"
+      ]
+    },
+    "child": {
+      "label": "Yosh bola (6–12 yosh)",
+      "gender": "child",
+      "f0_range_hz": [
+        245,
+        420
+      ],
+      "voice_id": "",
+      "voice_name": "",
+      "stability": 0.5,
+      "el_hints": [
+        "child",
+        "kid",
+        "boy",
+        "young",
+        "youthful"
+      ]
+    }
+  }
+}

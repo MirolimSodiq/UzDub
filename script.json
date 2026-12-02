@@ -1,0 +1,313 @@
+{
+  "meta": {
+    "source": "input/source.mp4",
+    "duration": 34.644,
+    "fps": 30,
+    "ja_source": "litagin/anime-whisper (Demucs vocals yo'lidan, har bo'lak alohida, beam=1 va beam=5 bir xil chiqdi)",
+    "timing_source": "Energiya VAD (10 ms) + pYIN F0 bo'yicha ayol/erkak almashinuvi; start/end = nutq chegarasi, max_end = keyingi nutq yoki effektgacha bo'sh joy",
+    "note": "uz = subtitr/ko'rsatish matni, tts_text = TTS talaffuzi uchun moslangan matn"
+  },
+  "characters": {
+    "ayol": {
+      "name": "Ayol (yarador, katta yoshli)",
+      "gender": "female"
+    },
+    "yigit": {
+      "name": "Yigit (sodda, baland ovozli)",
+      "gender": "male"
+    }
+  },
+  "lines": [
+    {
+      "id": "1",
+      "speaker": "ayol",
+      "start": 2.6,
+      "end": 3.35,
+      "max_end": 3.9,
+      "orig_time": "2.3-3.5",
+      "ja": "あかん…",
+      "en": "Not good...",
+      "uz": "Yomon...",
+      "tts_text": "Yomon...",
+      "delivery": "juda holsiz, shivirlab",
+      "emotion": {
+        "navoiy": "whispers",
+        "el_tags": "[whispers] [exhausted]"
+      },
+      "changes": []
+    },
+    {
+      "id": "2",
+      "speaker": "ayol",
+      "start": 4.05,
+      "end": 6.5,
+      "max_end": 7.5,
+      "orig_time": "3.9-6.5",
+      "ja": "もう…意識が…",
+      "en": "Consciousness fading...",
+      "uz": "Hushim... ketyapti...",
+      "tts_text": "Hushim... ketyapti...",
+      "delivery": "sekin, uzilib",
+      "emotion": {
+        "navoiy": "tired",
+        "el_tags": "[exhausted] [weakly]"
+      },
+      "changes": [
+        "Matn o'zgarmadi, faqat o'rtaga '...' qo'shildi: yaponchada ham 'もう…' (4.1 s) va '意識が…' (5.3 s) orasida 0.7 s pauza bor. ASR 'もう、僕の意識が' deb yozdi, lekin '僕の' 5.3 s dagi holsiz nutqda ishonchsiz."
+      ]
+    },
+    {
+      "id": "3",
+      "speaker": "ayol",
+      "start": 8.35,
+      "end": 9.1,
+      "max_end": 9.9,
+      "orig_time": "8.3-9.1",
+      "ja": "姉者…",
+      "en": "Sis...",
+      "uz": "Opa...",
+      "tts_text": "Opa...",
+      "delivery": "deyarli eshitilmas",
+      "emotion": {
+        "navoiy": "whispers",
+        "el_tags": "[whispers]"
+      },
+      "changes": [],
+      "flags": [
+        "Bu qatorning F0 ~190 Hz, ayolning boshqa qatorlaridan (~320-380 Hz) ancha past. '姉者' (aneja) odatda ukaning opaga murojaati, shuning uchun bu ichki 'Ryuunosuke' personajining ovozi bo'lishi mumkin. Topshiriq ikki personaj dedi, shuning uchun ayol ovozida qoldirildi."
+      ]
+    },
+    {
+      "id": "4",
+      "speaker": "yigit",
+      "start": 13.9,
+      "end": 16.15,
+      "max_end": 16.35,
+      "orig_time": "14.0-16.1",
+      "ja": "おい、あんた大丈夫か?",
+      "en": "Hey, are ya okay, lady?",
+      "uz": "Hoy, opa, tuzukmisiz?",
+      "tts_text": "Hoy, opa, tuzukmisiz?",
+      "delivery": "xavotirda, sodda",
+      "emotion": {
+        "navoiy": "nervous",
+        "el_tags": "[worried]"
+      },
+      "changes": [],
+      "overrides": {
+        "navoiy": {
+          "seed": 42,
+          "note": "takes: CER/vaqt bo'yicha tanlandi (seed 1986, 7, 42, 2026 dan)"
+        }
+      }
+    },
+    {
+      "id": "5",
+      "speaker": "yigit",
+      "start": 16.4,
+      "end": 18.0,
+      "max_end": 18.8,
+      "orig_time": "16.4-18.0",
+      "ja": "すごい血ぃや…",
+      "en": "Yer really bleeding.",
+      "uz": "Qoningiz rosa oqyapti-ku.",
+      "tts_text": "Qoningiz rosa oqyapti-ku.",
+      "delivery": "hayron",
+      "emotion": {
+        "navoiy": "surprised",
+        "el_tags": "[surprised]"
+      },
+      "changes": [
+        "Vaqt: yaponcha nutq dumi 18.4 s gacha boradi, keyingi qator 18.95 s da. max_end 18.8 s qilindi."
+      ]
+    },
+    {
+      "id": "6",
+      "speaker": "ayol",
+      "start": 18.95,
+      "end": 19.7,
+      "max_end": 20.5,
+      "orig_time": "19.0-19.7",
+      "ja": "…辰村",
+      "en": "Totsumura...",
+      "uz": "Totsumura...",
+      "tts_text": "Totsumura...",
+      "delivery": "holsiz",
+      "emotion": {
+        "navoiy": "tired",
+        "el_tags": "[weakly]"
+      },
+      "changes": [],
+      "flags": [
+        "ASR '辰村' (Tatsumura) deb tanidi, subtitrda 'Totsumura'. Ism o'qilishi ma'noni o'zgartiradigan qaror, shuning uchun subtitrdagi variant qoldirildi. Quloq bilan tekshirish kerak."
+      ],
+      "overrides": {
+        "elevenlabs": {
+          "seed": 7,
+          "note": "takes.py: seed 7 tanlandi (CER/vaqt bo'yicha)"
+        }
+      }
+    },
+    {
+      "id": "7a",
+      "group": "7",
+      "speaker": "ayol",
+      "start": 20.6,
+      "end": 21.15,
+      "max_end": 21.9,
+      "orig_time": "20.5-22.5",
+      "ja": "…よかった",
+      "en": "Good.",
+      "uz": "Yaxshi...",
+      "tts_text": "Yaxshi...",
+      "delivery": "yengil tortib",
+      "emotion": {
+        "navoiy": "calm",
+        "el_tags": "[relieved]"
+      },
+      "changes": [
+        "7-qator ikkiga bo'lindi: yaponchada 'よかっ…' (20.6-21.15) va keyingi bo'lak (22.1-22.6) orasida 0.95 s jimlik bor. Bitta TTS klipi bu pauzani o'zi tanlaydi va sinxron buziladi."
+      ]
+    },
+    {
+      "id": "7b",
+      "group": "7",
+      "speaker": "ayol",
+      "start": 22.1,
+      "end": 22.6,
+      "max_end": 23.4,
+      "orig_time": "20.5-22.5",
+      "ja": "彼は…(人や?)",
+      "en": "He's human.",
+      "uz": "Odam ekan.",
+      "tts_text": "Odam ekan.",
+      "delivery": "yengil tortib",
+      "emotion": {
+        "navoiy": "calm",
+        "el_tags": "[relieved]"
+      },
+      "changes": [
+        "'Bu odam ekan.' -> 'Odam ekan.': yaponcha bo'lak atigi 0.5 s. 'Bu' tashlanishi ma'noni o'zgartirmaydi."
+      ],
+      "flags": [
+        "ASR bu 0.5 s lik bo'lakni '彼は…' (u...) deb tanidi. 'He's human' dagi 'human' so'zi eshitilmagan bo'lishi mumkin. Ma'no subtitr bo'yicha qoldirildi."
+      ]
+    },
+    {
+      "id": "8",
+      "speaker": "ayol",
+      "start": 24.85,
+      "end": 25.6,
+      "max_end": 26.5,
+      "orig_time": "24.9-25.5",
+      "ja": "龍之介…",
+      "en": "Ryuunosuke.",
+      "uz": "Ryuunosuke.",
+      "tts_text": "Ryunosuke.",
+      "delivery": "past ovozda",
+      "emotion": {
+        "navoiy": "calm",
+        "el_tags": "[quietly]"
+      },
+      "changes": [
+        "tts_text da 'uu' -> 'u': o'zbekcha TTS qo'sh unlini cho'zib yoki ikki bo'g'in qilib o'qishi mumkin."
+      ],
+      "overrides": {
+        "elevenlabs": {
+          "seed": 7,
+          "note": "takes.py: seed 7 tanlandi (CER/vaqt bo'yicha)"
+        }
+      }
+    },
+    {
+      "id": "9",
+      "speaker": "yigit",
+      "start": 26.65,
+      "end": 30.95,
+      "max_end": 31.3,
+      "orig_time": "26.5-30.9",
+      "ja": "あんた、憂緒ちゃんの葬式におった、Hカップの…!",
+      "en": "Hey, yer the H-cup that was at Ushio's funeral!",
+      "uz": "Hoy, siz Ushioning dafn marosimidagi H razmerli opa-ku!",
+      "tts_text": "Hoy, siz Ushioning dafn marosimidagi Ha razmerli opa-ku!",
+      "delivery": "baland, tanib qolgan",
+      "emotion": {
+        "navoiy": "angry",
+        "el_tags": "[shouting] [excited]",
+        "edge": "surprised"
+      },
+      "changes": [
+        "tts_text da 'H' -> 'Ha' (o'zbek alifbosidagi harf nomi), aks holda TTS harfni tushirib qoldirishi yoki noto'g'ri o'qishi mumkin. ASR '葬式' ni '草下/曹下' deb xato yozdi, ma'no subtitr bilan mos.",
+        "navoiy uchun emotsiya 'surprised' -> 'angry': surprised presetida yigit 4-qatordan ham pastroq chiqdi (-0.8 dB), angry eng baland va energik variant bo'ldi (F0 183 Hz, 3.8 s). ElevenLabs ga ta'sir qilmaydi; Edge uchun emotion.edge='surprised' alohida saqlandi."
+      ],
+      "overrides": {
+        "navoiy": {
+          "seed": 42,
+          "note": "takes: CER/vaqt bo'yicha tanlandi (seed 1986, 7, 42, 2026 dan)"
+        }
+      }
+    },
+    {
+      "id": "10",
+      "speaker": "ayol",
+      "start": 31.4,
+      "end": 32.7,
+      "max_end": 32.8,
+      "orig_time": "31.4-33.0",
+      "ja": "Gや、ボケ…",
+      "en": "They're G's, idiot.",
+      "uz": "G-ku, ahmoq.",
+      "tts_text": "Geku, ahmoq!",
+      "delivery": "quruq, jahl bilan",
+      "emotion": {
+        "navoiy": "angry",
+        "el_tags": "[annoyed]"
+      },
+      "changes": [
+        "'G razmer, ahmoq.' -> 'G-ku, ahmoq.': ElevenLabs 'Ge razmer, ahmoq' ni 1.99 s da o'qidi, joy 1.40 s (32.8 s da yo'tal boshlanadi), atempo 1.42 kerak bo'lardi. Qoida bo'yicha tezlikdan oldin matn qisqartirildi. Ma'no saqlandi: '-ku' tuzatish ohangini beradi ('aslida G-ku'), 'razmer' 9-qatordan tushunarli. Bir xillik uchun uchala modelda qayta yaratildi.",
+        "tts_text da 'G' -> 'Ge' (o'zbek alifbosidagi harf nomi).",
+        "Vaqt: 32.8 s dan keyin yo'tal bor (ASR: 'ごほっ、ごほっ'), shuning uchun nutq oxiri 32.7 s.",
+        "2026-11-12: ElevenLabs tegi '[annoyed] [flatly]' -> '[annoyed]': foydalanuvchi tinglab 'sekin' dedi; [flatly] ijroni cho'zayotgan edi.",
+        "2026-11-12: tts_text 'Ge-ku, ahmoq.' -> 'Geku, ahmoq!': chiziqcha TTS da 'Ge … ku' pauzasini berib qatorni cho'zayotgan edi; STT CER 0.33 -> 0.11, 1.82 -> 1.73 s. Subtitr 'G-ku, ahmoq.' o'zgarmadi."
+      ],
+      "overrides": {
+        "navoiy": {
+          "seed": 7,
+          "note": "takes: CER/vaqt bo'yicha tanlandi (seed 1986, 7, 42, 2026 dan)"
+        },
+        "elevenlabs": {
+          "stability": 0.3,
+          "el_tags": "[annoyed] [rushed]",
+          "note": "takes.py: teg=[annoyed] [rushed] {'stability': 0.3} tanlandi (CER/vaqt bo'yicha)"
+        }
+      }
+    }
+  ],
+  "nonverbal": [
+    {
+      "start": 0.1,
+      "end": 1.05,
+      "what": "ayolning ingrashi/nafasi (ASR: '…')"
+    },
+    {
+      "start": 1.3,
+      "end": 2.25,
+      "what": "ayolning ingrashi/nafasi (ASR: '…')"
+    },
+    {
+      "start": 10.0,
+      "end": 10.8,
+      "what": "nafas (ASR: '…')"
+    },
+    {
+      "start": 12.45,
+      "end": 13.65,
+      "what": "nafas/tovush (ASR: '…')"
+    },
+    {
+      "start": 32.8,
+      "end": 34.64,
+      "what": "ayolning yo'tali (ASR: 'ごほっ、ごほっ')"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# Stage 3 Studio & Expressive Dubbing YouTube Sources
+# Har bir video alohida Drive'ga saqlanadi (MyDrive/F5TTS_Uzbek_Stage3_Studio/sources/<video_id>/)
+# Yangi link qo'shilganda eskilarini o'tkazib, faqat yangilarini qayta ishlaydi.
+
+https://www.youtube.com/watch?v=EY-PTBa0bY8
+https://www.youtube.com/watch?v=MJTYR-T34Bw
+https://www.youtube.com/watch?v=nWQS38wkEzE
+https://www.youtube.com/watch?v=uTAVjdj_TW0
+https://www.youtube.com/watch?v=CycAHA-q5-s

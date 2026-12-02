@@ -1,0 +1,36 @@
+# Secrets & local OS files
+.env
+*.env
+.DS_Store
+__pycache__/
+*.py[cod]
+
+# Virtual environments, weights & heavy media
+envs/
+models/
+work/
+input/
+output/
+audio_tests/
+dataset/
+dataset.zip
+voice_bank_samples/_clean/
+
+# Binary media & model checkpoints (keep markdown docs in voice_bank_samples/)
+*.mp4
+*.mkv
+*.mov
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.tar
+*.zip
+
+# Consent forms (keep only blank template)
+rozilik/*
+!rozilik/SHABLON.md

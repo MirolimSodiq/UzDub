@@ -1,0 +1,76 @@
+{
+  "_izoh": "Personaj -> ovoz sozlamasi. Har bir dvigatel uchun alohida. Yapon aktyorlari klonlanmaydi: navoiy uchun faqat CosyVoice repozitoriyasidagi demo prompt yozuvlari ishlatiladi.",
+  "edge": {
+    "ayol": {
+      "voice": "uz-UZ-MadinaNeural",
+      "rate": "-8%",
+      "pitch": "-4Hz"
+    },
+    "yigit": {
+      "voice": "uz-UZ-SardorNeural",
+      "rate": "+6%",
+      "pitch": "+6Hz"
+    },
+    "_per_emotion": {
+      "whispers": {
+        "rate": "-18%",
+        "volume": "-30%"
+      },
+      "tired": {
+        "rate": "-15%",
+        "volume": "-20%"
+      },
+      "calm": {
+        "rate": "-5%"
+      },
+      "angry": {
+        "rate": "+5%",
+        "pitch": "-8Hz"
+      },
+      "surprised": {
+        "rate": "+10%",
+        "pitch": "+15Hz"
+      },
+      "nervous": {
+        "rate": "+5%",
+        "pitch": "+8Hz"
+      }
+    }
+  },
+  "navoiy": {
+    "ayol": {
+      "reference": "models/CosyVoice/asset/zero_shot_prompt.wav",
+      "seed": 1986,
+      "speed": 1.0
+    },
+    "yigit": {
+      "reference": "models/CosyVoice/asset/cross_lingual_prompt.wav",
+      "seed": 1986,
+      "speed": 1.0
+    }
+  },
+  "elevenlabs": {
+    "model_id": "eleven_v4",
+    "language_code": "uz",
+    "ayol": {
+      "voice_id": "YTmP2tls4yRBWOCMvrcp",
+      "voice_name": "Anime_Ayol_Clone (Klonlangan asl yapon ayol ovozi)",
+      "stability": 0.5,
+      "seed": 1986,
+      "_oldingi": "pFZP5JQG7iQjIQuC4Bku (Lily)"
+    },
+    "yigit": {
+      "voice_id": "J2Xjk1xVNRDO81vSjLaX",
+      "voice_name": "Anime_Yigit_Clone (Klonlangan asl yapon yigit ovozi)",
+      "stability": 0.5,
+      "seed": 1986,
+      "_oldingi": "tQBN3grEhnGrrqn0n2Rw (Samariddin Siroj)"
+    },
+    "pronunciation_dictionary_locators": [
+      {
+        "pronunciation_dictionary_id": "iy0gqO4cBG47YRWhiNGS",
+        "version_id": "sK37WlWyOP9vGAV5SiTV"
+      }
+    ]
+  }
+}
