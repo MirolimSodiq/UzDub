@@ -1,6 +1,6 @@
 {
-  "name": "Uzbek_Anime_Dublyaj_IPA",
-  "description": "O'zbek tili anime dublyaji uchun IPA fonetik va alias talaffuz lug'ati (ElevenLabs v4)",
+  "name": "Uzbek_Anime_Dublyaj_IPA_v2",
+  "description": "O'zbek tili anime va kino dublyaji uchun kengaytirilgan IPA fonetik lug'ati (200K+ UzbekVoice & Stage 3 dataset tahlili asosida, ElevenLabs v4)",
   "language": "uz",
   "rules": [
     {
@@ -8,28 +8,28 @@
       "type": "phoneme",
       "alphabet": "ipa",
       "phoneme": "totsuˈmuɾɑ",
-      "note": "6-qator personaj ismi (avval 'totsim urug'' deb o'qilardi)"
+      "note": "Personaj ismi"
     },
     {
       "string_to_replace": "Ryuunosuke",
       "type": "phoneme",
       "alphabet": "ipa",
       "phoneme": "ɾjuːnoˈsuke",
-      "note": "8-qator personaj ismi (subtitr shakli)"
+      "note": "Personaj ismi (subtitr shakli)"
     },
     {
       "string_to_replace": "Ryunosuke",
       "type": "phoneme",
       "alphabet": "ipa",
       "phoneme": "ɾjunoˈsuke",
-      "note": "8-qator personaj ismi (qisqa shakli)"
+      "note": "Personaj ismi (qisqa shakli)"
     },
     {
       "string_to_replace": "Ushioning",
       "type": "phoneme",
       "alphabet": "ipa",
       "phoneme": "uˈʃioniŋ",
-      "note": "9-qator personaj ismi + qaratqich kelishigi"
+      "note": "Personaj ismi + qaratqich kelishigi"
     },
     {
       "string_to_replace": "Ushio",
@@ -43,62 +43,83 @@
       "type": "phoneme",
       "alphabet": "ipa",
       "phoneme": "ˈgeku",
-      "note": "10-qator: chiziqcha pauzasiz aniq 'Geku' o'qilishi"
+      "note": "Chiziqcha pauzasiz aniq 'Geku'"
     },
     {
       "string_to_replace": "Geku",
       "type": "phoneme",
       "alphabet": "ipa",
       "phoneme": "ˈgeku",
-      "note": "10-qator: avval 'gakku/keku' deb eshitilardi"
+      "note": "Aniq 'Geku'"
     },
     {
       "string_to_replace": "ahmoq",
       "type": "phoneme",
       "alphabet": "ipa",
       "phoneme": "ɑhˈmɒq",
-      "note": "10-qator: aniq 'h' va chuqur 'q' bilan (avval 'ammoq' chiqardi)"
+      "note": "Aniq /h/ va chuqur /q/"
     },
     {
       "string_to_replace": "Qoningiz",
       "type": "phoneme",
       "alphabet": "ipa",
       "phoneme": "qɒniŋˈgiz",
-      "note": "5-qator: 'o' va 'o'' chalkashmasligi uchun aniq /qɒ/"
+      "note": "'o' (/ɒ/) va 'o'' (/o/) chalkashmasligi uchun"
     },
     {
       "string_to_replace": "Hushim",
       "type": "phoneme",
       "alphabet": "ipa",
       "phoneme": "huˈʃim",
-      "note": "2-qator: yumshoq o'zbekcha /h/ va /ʃ/"
+      "note": "Yumshoq /h/ va /ʃ/"
     },
     {
       "string_to_replace": "oqyapti-ku",
       "type": "phoneme",
       "alphabet": "ipa",
       "phoneme": "ɒqjɑptiˈku",
-      "note": "5-qator: jonli o'zbekcha talaffuz"
+      "note": "Jonli o'zbekcha talaffuz"
     },
     {
       "string_to_replace": "ketyapti",
       "type": "phoneme",
       "alphabet": "ipa",
       "phoneme": "ketjɑpˈti",
-      "note": "2-qator: jonli o'zbekcha talaffuz"
+      "note": "Jonli o'zbekcha talaffuz"
     },
     {
       "string_to_replace": "o'zbek",
       "type": "phoneme",
       "alphabet": "ipa",
       "phoneme": "ozˈbek",
-      "note": "o' = yopiq /o/ (o = /ɒ/ dan farqli)"
+      "note": "o' = yopiq /o/"
     },
     {
       "string_to_replace": "o'zi",
       "type": "phoneme",
       "alphabet": "ipa",
       "phoneme": "oˈzi",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "o'zim",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "oˈzim",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "o'zing",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "oˈziŋ",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "o'zini",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "oziˈni",
       "note": "o' = yopiq /o/"
     },
     {
@@ -109,11 +130,340 @@
       "note": "o' = yopiq /o/"
     },
     {
+      "string_to_replace": "bo'ladi",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "bolɑˈdi",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "bo'lsa",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "bolˈsɑ",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "bo'lsin",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "bolˈsin",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "bo'lgan",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "bolˈgɑn",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "bo'lmasa",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "bolmɑˈsɑ",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "bo'lmaydi",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "bolmɑjˈdi",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "to'xta",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ˈtoχtɑ",
+      "note": "o' + x (/χ/) buyruq urg'usi"
+    },
+    {
+      "string_to_replace": "to'xtang",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ˈtoχtɑŋ",
+      "note": "o' + x + ng"
+    },
+    {
+      "string_to_replace": "to'g'ri",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "toʁˈɾi",
+      "note": "o' + g' (/ʁ/)"
+    },
+    {
+      "string_to_replace": "to'g'risida",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "toʁɾisiˈdɑ",
+      "note": "o' + g'"
+    },
+    {
+      "string_to_replace": "ko'r",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "koɾ",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "ko'rdim",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "koɾˈdim",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "ko'ryapsanmi",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "koɾjɑpˈsɑnmi",
+      "note": "Jonli savol ohangi"
+    },
+    {
+      "string_to_replace": "ko'z",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "koz",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "ko'zim",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "koˈzim",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "ko'p",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "kop",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "so'z",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "soz",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "so'ng",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "soŋ",
+      "note": "o' + ng"
+    },
+    {
+      "string_to_replace": "yo'q",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "joq",
+      "note": "o' + chuqur /q/"
+    },
+    {
+      "string_to_replace": "yo'l",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "jol",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "zo'r",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "zoɾ",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "do'st",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "dost",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "do'stim",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "dosˈtim",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "go'zal",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "goˈzɑl",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "xo'p",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "χop",
+      "note": "x (/χ/) + o'"
+    },
+    {
+      "string_to_replace": "mo'jiza",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "modʒiˈzɑ",
+      "note": "o' + j (/dʒ/)"
+    },
+    {
+      "string_to_replace": "o'yla",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ojˈlɑ",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "o'ylama",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ˈojlɑmɑ",
+      "note": "Bo'lishsiz buyruq urg'usi"
+    },
+    {
+      "string_to_replace": "o'ldi",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "olˈdi",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "o'lim",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "oˈlim",
+      "note": "o' = yopiq /o/"
+    },
+    {
+      "string_to_replace": "o'ldiraman",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "oldiɾɑˈmɑn",
+      "note": "Anime jang iborasi"
+    },
+    {
+      "string_to_replace": "qo'y",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qoj",
+      "note": "Chuqur /q/ + o'"
+    },
+    {
+      "string_to_replace": "qo'rqma",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ˈqoɾqmɑ",
+      "note": "Chuqur /q/ + o'"
+    },
+    {
+      "string_to_replace": "qo'lim",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qoˈlim",
+      "note": "Chuqur /q/ + o'"
+    },
+    {
       "string_to_replace": "g'alati",
       "type": "phoneme",
       "alphabet": "ipa",
       "phoneme": "ʁɑlɑˈti",
-      "note": "g' = chuqur uvulyar /ʁ/"
+      "note": "g' = uvulyar /ʁ/"
+    },
+    {
+      "string_to_replace": "g'alaba",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ʁɑlɑˈbɑ",
+      "note": "g' = uvulyar /ʁ/"
+    },
+    {
+      "string_to_replace": "g'azab",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ʁɑˈzɑb",
+      "note": "g' = uvulyar /ʁ/"
+    },
+    {
+      "string_to_replace": "og'ir",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ɒˈʁiɾ",
+      "note": "o (/ɒ/) + g' (/ʁ/)"
+    },
+    {
+      "string_to_replace": "og'riq",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ɒʁˈɾiq",
+      "note": "o + g' + q"
+    },
+    {
+      "string_to_replace": "og'riydi",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ɒʁɾijˈdi",
+      "note": "o + g'"
+    },
+    {
+      "string_to_replace": "yomg'ir",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "jɒmˈʁiɾ",
+      "note": "g' = uvulyar /ʁ/"
+    },
+    {
+      "string_to_replace": "yolg'on",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "jɒlˈʁɒn",
+      "note": "g' = uvulyar /ʁ/"
+    },
+    {
+      "string_to_replace": "yolg'iz",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "jɒlˈʁiz",
+      "note": "g' = uvulyar /ʁ/"
+    },
+    {
+      "string_to_replace": "qorong'i",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qɒɾɒŋˈʁi",
+      "note": "q + ng + g'"
+    },
+    {
+      "string_to_replace": "sog'indim",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "sɒʁinˈdim",
+      "note": "g' = uvulyar /ʁ/"
+    },
+    {
+      "string_to_replace": "tug'ilgan",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "tuʁilˈgɑn",
+      "note": "g' = uvulyar /ʁ/"
+    },
+    {
+      "string_to_replace": "o'g'il",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "oˈʁil",
+      "note": "o' + g'"
+    },
+    {
+      "string_to_replace": "o'g'lim",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "oʁˈlim",
+      "note": "o' + g'"
     },
     {
       "string_to_replace": "yaxshi",
@@ -121,6 +471,244 @@
       "alphabet": "ipa",
       "phoneme": "jɑχˈʃi",
       "note": "x = uvulyar /χ/"
+    },
+    {
+      "string_to_replace": "xavfli",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "χɑvfˈli",
+      "note": "x = uvulyar /χ/"
+    },
+    {
+      "string_to_replace": "xavotir",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "χɑvɒˈtiɾ",
+      "note": "x = uvulyar /χ/"
+    },
+    {
+      "string_to_replace": "xayr",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "χɑjɾ",
+      "note": "x = uvulyar /χ/"
+    },
+    {
+      "string_to_replace": "xudo",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "χuˈdɒ",
+      "note": "x = uvulyar /χ/"
+    },
+    {
+      "string_to_replace": "xohlayman",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "χɒhlɑjˈmɑn",
+      "note": "x (/χ/) + h (/h/)"
+    },
+    {
+      "string_to_replace": "haqiqat",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "hɑqiˈqɑt",
+      "note": "h (/h/) + q (/q/)"
+    },
+    {
+      "string_to_replace": "haqiqatan",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "hɑqiqɑˈtɑn",
+      "note": "h + q"
+    },
+    {
+      "string_to_replace": "hayot",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "hɑˈjɒt",
+      "note": "Yumshoq /h/"
+    },
+    {
+      "string_to_replace": "harakat",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "hɑɾɑˈkɑt",
+      "note": "Yumshoq /h/"
+    },
+    {
+      "string_to_replace": "hozir",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "hɒˈziɾ",
+      "note": "Yumshoq /h/ + o (/ɒ/)"
+    },
+    {
+      "string_to_replace": "hali",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "hɑˈli",
+      "note": "Yumshoq /h/"
+    },
+    {
+      "string_to_replace": "hech",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "hetʃ",
+      "note": "Yumshoq /h/ + ch"
+    },
+    {
+      "string_to_replace": "hamma",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "hɑmˈmɑ",
+      "note": "Yumshoq /h/"
+    },
+    {
+      "string_to_replace": "hammasi",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "hɑmmɑˈsi",
+      "note": "Yumshoq /h/"
+    },
+    {
+      "string_to_replace": "qahramon",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qɑhɾɑˈmɒn",
+      "note": "q + h + o"
+    },
+    {
+      "string_to_replace": "qahqaha",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qɑhqɑˈhɑ",
+      "note": "q + h"
+    },
+    {
+      "string_to_replace": "qayerda",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qɑjeɾˈdɑ",
+      "note": "Chuqur /q/"
+    },
+    {
+      "string_to_replace": "qayerga",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qɑjeɾˈgɑ",
+      "note": "Chuqur /q/"
+    },
+    {
+      "string_to_replace": "qachon",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qɑˈtʃɒn",
+      "note": "Chuqur /q/ + ch"
+    },
+    {
+      "string_to_replace": "qanday",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qɑnˈdɑj",
+      "note": "Chuqur /q/"
+    },
+    {
+      "string_to_replace": "qani",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qɑˈni",
+      "note": "Chuqur /q/"
+    },
+    {
+      "string_to_replace": "qattiq",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qɑtˈtiq",
+      "note": "Chuqur /q/"
+    },
+    {
+      "string_to_replace": "qiyin",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qiˈjin",
+      "note": "Chuqur /q/"
+    },
+    {
+      "string_to_replace": "qilma",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ˈqilmɑ",
+      "note": "Bo'lishsiz buyruq urg'usi"
+    },
+    {
+      "string_to_replace": "qilaman",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qilɑˈmɑn",
+      "note": "Chuqur /q/"
+    },
+    {
+      "string_to_replace": "qoch",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qɒtʃ",
+      "note": "Chuqur /q/ + o + ch"
+    },
+    {
+      "string_to_replace": "qoching",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "ˈqɒtʃiŋ",
+      "note": "Chuqur /q/ + ch + ng"
+    },
+    {
+      "string_to_replace": "qutqar",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qutˈqɑɾ",
+      "note": "Chuqur /q/"
+    },
+    {
+      "string_to_replace": "qutqaring",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qutqɑˈɾiŋ",
+      "note": "Chuqur /q/"
+    },
+    {
+      "string_to_replace": "tushunyapsanmi",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "tuʃunjɑpˈsɑnmi",
+      "note": "Jonli anime dialog savoli"
+    },
+    {
+      "string_to_replace": "tushunmayapsanmi",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "tuʃunmɑjɑpˈsɑnmi",
+      "note": "Jonli anime dialog savoli"
+    },
+    {
+      "string_to_replace": "kelyapti",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "keljɑpˈti",
+      "note": "Jonli o'zbekcha talaffuz"
+    },
+    {
+      "string_to_replace": "qilyapsan",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "qiljɑpˈsɑn",
+      "note": "Jonli o'zbekcha talaffuz"
+    },
+    {
+      "string_to_replace": "mahzun",
+      "type": "phoneme",
+      "alphabet": "ipa",
+      "phoneme": "mɑhˈzun",
+      "note": "Aniq /h/"
     }
   ]
 }
