@@ -231,9 +231,10 @@ def _build_translation_prompt(utts: list[dict], source_lang: str) -> str:
         "Rules:\n"
         "1. Respect each line's 'seconds' budget (~5 syllables per second). Keep translations punchy and natural.\n"
         "2. Spell out numbers in Uzbek words inside 'tts_text' (e.g. 'uch yuz ming', never '300000').\n"
-        "3. Avoid hyphens inside 'tts_text' that cause TTS pauses (write 'tilka pora', 'ko'z ko'z', 'Ool, ey!').\n"
-        "4. Add fitting ElevenLabs v4 emotion tags in 'el_tags' (e.g. '[serious]', '[curious]', '[angry] [shouting]', '[crying]', '[dramatic]', '[calm]').\n"
-        "5. Choose 'fx': 'studio' for normal dialogue, 'thought' for inner monologue, 'video' for screen/radio, 'pa' for announcements.\n"
+        "3. CRITICAL FOR UZBEK: ALWAYS preserve every o' and g' apostrophe in BOTH 'uz' and 'tts_text' (e.g., o'rmon, yo'l, qo'ymayman, to'g'ri, o'zim, bo'ldi — NEVER write 'ormon', 'yol', 'ozim' without apostrophe!).\n"
+        "4. Avoid hyphens inside 'tts_text' that cause TTS pauses (write 'tilka pora', 'ko'z ko'z', 'Ool, ey!').\n"
+        "5. Add fitting ElevenLabs v4 emotion tags in 'el_tags' (e.g. '[serious]', '[curious]', '[angry] [shouting]', '[crying]', '[dramatic]', '[calm]').\n"
+        "6. Choose 'fx': 'studio' for normal dialogue, 'thought' for inner monologue, 'video' for screen/radio, 'pa' for announcements.\n"
         "Return ONLY valid JSON array: [{\"id\":\"1\",\"uz\":\"...\",\"tts_text\":\"...\",\"el_tags\":\"...\",\"fx\":\"studio\"}].\n\n"
         f"Lines:\n{json.dumps(payload, ensure_ascii=False)}"
     )
@@ -418,6 +419,12 @@ async def process_batch_video(job_id: str, pid: str, video_path: Path, opts: dic
             nxt_st = utts[i + 1]["start"] if i + 1 < len(utts) else min(dur, u["end"] + 1.0)
             tr = tr_map.get(lid, {})
             uz = tr.get("uz") or u["text"]
+            tts_t = tr.get("tts_text") or uz
+            # Gemini ba'zan tts_text dan o'/g' tutuq belgilarini tushirib qoldiradi — avtomatik himoya!
+            uz_og = len(re.findall(r"[oOgG]['’ʻ`]", uz))
+            tts_og = len(re.findall(r"[oOgG]['’ʻ`]", tts_t))
+            if uz_og > tts_og and not re.search(r"\d", uz):
+                tts_t = uz
             lines.append({
                 "id": lid,
                 "speaker": u["speaker"],
@@ -426,7 +433,7 @@ async def process_batch_video(job_id: str, pid: str, video_path: Path, opts: dic
                 "max_end": round(max(u["end"] + 0.15, nxt_st - 0.06), 2),
                 "src": u["text"],
                 "uz": uz,
-                "tts_text": tr.get("tts_text") or uz,
+                "tts_text": tts_t,
                 "fx": tr.get("fx") or "studio",
                 "emotion": {"el_tags": tr.get("el_tags") or "[serious]"},
             })
@@ -786,7 +793,9 @@ async def handle_regen_line(request: web.Request) -> web.Response:
                 vcfg = json.loads(p["voices_path"].read_text(encoding="utf-8"))
                 el_map = vcfg.setdefault("elevenlabs", {})
                 spk_cfg = el_map.get(spk) if isinstance(el_map.get(spk), dict) else {}
-                ref_p = p["work_dir"] / "refs" / f"{spk}.wav"
+                ref_p = p["work_dir"] / "refs" / f"{spk}_ref.wav"
+                if not ref_p.exists():
+                    ref_p = p["work_dir"] / "refs" / f"{spk}.wav"
                 if ref_p.exists():
                     cname = f"TmpRegen_{pid[:10]}_{spk}"
                     res = await asyncio.to_thread(
