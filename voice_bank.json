@@ -89,8 +89,8 @@
         240,
         320
       ],
-      "voice_id": "",
-      "voice_name": "",
+      "voice_id": "IeqWzC2qemOSWFTWAUoH",
+      "voice_name": "UzBank_female_young",
       "stability": 0.48,
       "el_hints": [
         "young",
@@ -98,7 +98,8 @@
         "girl",
         "bright",
         "expressive"
-      ]
+      ],
+      "sample_file": "voice_bank_samples/_clean/female_young_stage3_clean.wav"
     },
     "child": {
       "label": "Yosh bola (6–12 yosh)",
@@ -107,8 +108,8 @@
         245,
         420
       ],
-      "voice_id": "",
-      "voice_name": "",
+      "voice_id": "de8rf2hHJ8A5ML2tCV4O",
+      "voice_name": "UzBank_child",
       "stability": 0.5,
       "el_hints": [
         "child",
@@ -116,7 +117,8 @@
         "boy",
         "young",
         "youthful"
-      ]
+      ],
+      "sample_file": "voice_bank_samples/_clean/child_stage3_clean.wav"
     }
   }
 }

@@ -602,6 +602,48 @@ async def handle_list_projects(request: web.Request) -> web.Response:
     return web.json_response({"projects": items})
 
 
+def _load_voice_bank_speakers() -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
+    """voice_bank.json dagi barcha doimiy UzBank_* ovozlarini (jumladan alt_voice_id) qaytaradi."""
+    bank_p = ROOT / "voice_bank.json"
+    entries: dict[str, dict[str, Any]] = {}
+    labels: dict[str, str] = {}
+    if not bank_p.exists():
+        return entries, labels
+    try:
+        bank = json.loads(bank_p.read_text(encoding="utf-8"))
+    except Exception:
+        return entries, labels
+    for arch, cfg in (bank.get("archetypes") or {}).items():
+        if not isinstance(cfg, dict):
+            continue
+        vid = (cfg.get("voice_id") or "").strip()
+        if vid:
+            key = f"bank_{arch}"
+            vname = cfg.get("voice_name") or f"UzBank_{arch}"
+            lbl = cfg.get("label") or arch
+            entries[key] = {
+                "voice_id": vid,
+                "voice_name": vname,
+                "archetype": arch,
+                "stability": float(cfg.get("stability", 0.48)),
+                "seed": 1986,
+            }
+            labels[key] = f"★ {vname} ({lbl})"
+        alt_vid = (cfg.get("alt_voice_id") or "").strip()
+        if alt_vid:
+            akey = f"bank_{arch}_alt"
+            avname = cfg.get("alt_voice_name") or f"UzBank_{arch}_alt"
+            entries[akey] = {
+                "voice_id": alt_vid,
+                "voice_name": avname,
+                "archetype": arch,
+                "stability": float(cfg.get("stability", 0.48)),
+                "seed": 1986,
+            }
+            labels[akey] = f"★ {avname}"
+    return entries, labels
+
+
 async def handle_get_project(request: web.Request) -> web.Response:
     pid = request.match_info["pid"]
     projs = discover_projects()
@@ -631,6 +673,25 @@ async def handle_get_project(request: web.Request) -> web.Response:
 
     el_voices = voices.get("elevenlabs", {})
     speakers = [k for k, v in el_voices.items() if isinstance(v, dict) and "voice_id" in v]
+    bank_entries, bank_labels = _load_voice_bank_speakers()
+
+    # Har bir speaker uchun tushunarli yorliq (Hz + ulangan ovoz nomi) + doimiy UzBank_* ovozlar
+    cast_spks = auto_cast.get("casting", {}).get("speakers", {}) if isinstance(auto_cast, dict) else {}
+    speaker_labels: dict[str, str] = {}
+    for s in speakers:
+        if s in bank_labels:
+            speaker_labels[s] = bank_labels[s]
+        else:
+            ci = cast_spks.get(s)
+            vname = el_voices.get(s, {}).get("voice_name", "")
+            hz = f"{round(ci['f0_med_hz'])}Hz" if ci and ci.get("f0_med_hz") else ""
+            meta = " · ".join(x for x in (hz, vname) if x)
+            speaker_labels[s] = f"{s} ({meta})" if meta else s
+
+    for bkey, blbl in bank_labels.items():
+        if bkey not in speakers:
+            speakers.append(bkey)
+            speaker_labels[bkey] = blbl
 
     return web.json_response({
         "id": pid,
@@ -640,6 +701,7 @@ async def handle_get_project(request: web.Request) -> web.Response:
         "has_vocals": p["has_vocals"],
         "script": script,
         "speakers": speakers,
+        "speaker_labels": speaker_labels,
         "fit": fit,
         "qa": qa,
         "manifest": manifest,
@@ -662,6 +724,17 @@ async def handle_update_line(request: web.Request) -> web.Response:
     for key in ("uz", "tts_text", "speaker", "fx"):
         if key in body:
             target[key] = body[key]
+
+    # Agar foydalanuvchi doimiy UzBank (bank_*) ovozini tanlagan bo'lsa, loyiha voices.json ga avtomatik yozamiz
+    new_spk = body.get("speaker")
+    if new_spk and str(new_spk).startswith("bank_") and p["voices_path"].exists():
+        bank_entries, _ = _load_voice_bank_speakers()
+        if new_spk in bank_entries:
+            vcfg = json.loads(p["voices_path"].read_text(encoding="utf-8"))
+            el_map = vcfg.setdefault("elevenlabs", {})
+            if new_spk not in el_map:
+                el_map[new_spk] = bank_entries[new_spk]
+                p["voices_path"].write_text(json.dumps(vcfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     for fkey in ("start", "end", "max_end"):
         if fkey in body and body[fkey] is not None:
             target[fkey] = round(float(body[fkey]), 2)
@@ -701,6 +774,46 @@ async def handle_regen_line(request: web.Request) -> web.Response:
         "--paid-char-budget", "50000",
     ]
     rc, out = await run_subproc(cmd)
+    # Agar 'Vaqtincha klonni tozalash' tufayli oldingi Tmp_* voice_id o'chib ketgan bo'lsa (404 voice_not_found),
+    # refs/<speaker>.wav dan avtomatik qayta tiklab generatsiya qiladi va slotni yana tozalaydi!
+    if rc != 0 and "voice_not_found" in out:
+        temp_vid = None
+        try:
+            script = json.loads(p["script_path"].read_text(encoding="utf-8"))
+            target_line = next((l for l in script.get("lines", []) if str(l.get("id")) == str(lid)), None)
+            spk = target_line.get("speaker") if target_line else None
+            if spk and p["voices_path"].exists():
+                vcfg = json.loads(p["voices_path"].read_text(encoding="utf-8"))
+                el_map = vcfg.setdefault("elevenlabs", {})
+                spk_cfg = el_map.get(spk) if isinstance(el_map.get(spk), dict) else {}
+                ref_p = p["work_dir"] / "refs" / f"{spk}.wav"
+                if ref_p.exists():
+                    cname = f"TmpRegen_{pid[:10]}_{spk}"
+                    res = await asyncio.to_thread(
+                        el_multipart, "https://api.elevenlabs.io/v1/voices/add",
+                        [("name", cname), ("description", f"Auto-heal regen for {pid} {spk}"), ("remove_background_noise", "true")],
+                        "files", ref_p, "audio/wav",
+                    )
+                    temp_vid = res["voice_id"]
+                    spk_cfg["voice_id"] = temp_vid
+                    spk_cfg["voice_name"] = cname
+                else:
+                    bank_p = ROOT / "voice_bank.json"
+                    bank_cfg = json.loads(bank_p.read_text(encoding="utf-8")) if bank_p.exists() else {}
+                    arch = spk_cfg.get("archetype", "male_mid")
+                    a_info = bank_cfg.get("archetypes", {}).get(arch) or bank_cfg.get("archetypes", {}).get("male_mid", {})
+                    if a_info.get("voice_id"):
+                        spk_cfg["voice_id"] = a_info["voice_id"]
+                        spk_cfg["voice_name"] = a_info.get("voice_name", f"UzBank_{arch}")
+                el_map[spk] = spk_cfg
+                p["voices_path"].write_text(json.dumps(vcfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                rc, out = await run_subproc(cmd)
+        except Exception as heal_err:
+            out = f"{out}\n[auto-heal xatosi: {heal_err}]"
+        finally:
+            if temp_vid:
+                await asyncio.to_thread(el_delete_voice, temp_vid)
+
     if rc != 0:
         return web.json_response({"error": out[-600:]}, status=500)
     man = json.loads((p["work_dir"] / "tts/elevenlabs/manifest.json").read_text(encoding="utf-8"))
