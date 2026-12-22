@@ -1,0 +1,2298 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>UzDub Montaj Studio — AI Video & Dubbing Editor</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-subtle: #fafafa;
+    --bg-panel: #f8f9fb;
+    --muted: #f4f4f5;
+    --muted-hover: #eceef1;
+    --border: #e4e4e7;
+    --border-strong: #d4d4d8;
+    --fg: #09090b;
+    --fg-secondary: #3f3f46;
+    --fg-muted: #71717a;
+    --primary: #09090b;
+    --primary-hover: #27272a;
+    --primary-fg: #ffffff;
+    --ring: rgba(9, 9, 11, 0.14);
+    --ok-bg: #f0fdf4; --ok-fg: #15803d; --ok-bd: #bbf7d0;
+    --warn-bg: #fffbeb; --warn-fg: #b45309; --warn-bd: #fde68a;
+    --err-bg: #fef2f2; --err-fg: #b91c1c; --err-bd: #fecaca;
+    --radius-sm: 6px; --radius: 9px; --radius-lg: 13px;
+    --shadow-xs: 0 1px 2px rgba(9, 9, 11, 0.04);
+    --shadow-sm: 0 2px 8px rgba(9, 9, 11, 0.06);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  svg.ic { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+  /* HEADER */
+  header {
+    height: 52px; background: var(--bg); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 14px; gap: 10px; flex-shrink: 0; z-index: 30;
+  }
+  .hdr-left, .hdr-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14.5px; letter-spacing: -0.02em; white-space: nowrap; }
+  .brand-mark { width: 22px; height: 22px; border-radius: 6px; background: var(--primary); color: var(--primary-fg); display: grid; place-items: center; font-size: 11px; font-weight: 800; }
+
+  .segmented {
+    display: inline-flex; align-items: center; padding: 2px; gap: 2px;
+    background: var(--muted); border: 1px solid var(--border); border-radius: var(--radius);
+  }
+  .segmented a, .segmented button {
+    border: none; box-shadow: none; background: transparent; color: var(--fg-muted);
+    padding: 4px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 500;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+  }
+  .segmented a:hover, .segmented button:hover { color: var(--fg); }
+  .segmented .active { background: var(--bg); color: var(--fg); font-weight: 600; box-shadow: 0 1px 2px rgba(9,9,11,0.08); }
+
+  button, .btn {
+    font-family: inherit; background: var(--bg); color: var(--fg);
+    border: 1px solid var(--border); padding: 6px 10px; border-radius: var(--radius);
+    font-size: 12px; font-weight: 500; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    transition: background 0.14s, border-color 0.14s; text-decoration: none;
+    box-shadow: var(--shadow-xs); white-space: nowrap;
+  }
+  button:hover, .btn:hover { background: var(--muted); border-color: var(--border-strong); }
+  button.primary, .btn.primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+  button.primary:hover, .btn.primary:hover { background: var(--primary-hover); }
+  button.accent { background: #2563eb; color: #fff; border-color: #2563eb; }
+  button.accent:hover { background: #1d4ed8; }
+  button.ghost { background: transparent; border-color: transparent; box-shadow: none; color: var(--fg-secondary); }
+  button.ghost:hover { background: var(--muted); color: var(--fg); }
+  button.destructive { background: var(--bg); color: var(--err-fg); border-color: var(--err-bd); }
+  button.destructive:hover { background: var(--err-bg); }
+  button.sm, .btn.sm { padding: 4px 8px; font-size: 11.5px; border-radius: var(--radius-sm); }
+  button.icon-only { padding: 5px; width: 28px; height: 28px; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%; background: var(--bg); color: var(--fg);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 6px 8px; font-size: 12.5px; font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--fg); box-shadow: 0 0 0 3px var(--ring); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600;
+    padding: 1px 7px; border-radius: 999px; border: 1px solid var(--border); background: var(--muted); color: var(--fg-secondary);
+  }
+  .badge.ok { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-bd); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+
+  /* MAIN WORKSPACE */
+  .workspace { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .upper { flex: 1; display: grid; grid-template-columns: minmax(0, 1.35fr) 390px; min-height: 0; border-bottom: 1px solid var(--border); }
+
+  /* PLAYER */
+  .player-col { display: flex; flex-direction: column; background: var(--bg-subtle); border-right: 1px solid var(--border); min-height: 0; }
+  .stage {
+    flex: 1; background: #09090b; position: relative; display: flex; align-items: center; justify-content: center;
+    min-height: 0; overflow: hidden;
+  }
+  .stage video { max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; }
+  .stage-empty {
+    color: #a1a1aa; text-align: center; padding: 24px; max-width: 380px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .sub-overlay {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    background: rgba(9, 9, 11, 0.82); color: #fff; padding: 6px 14px; border-radius: 8px;
+    font-size: 14px; font-weight: 500; max-width: 86%; text-align: center;
+    pointer-events: none; display: none; backdrop-filter: blur(6px);
+  }
+  .transport {
+    height: 44px; background: var(--bg); border-top: 1px solid var(--border);
+    padding: 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+  }
+  .timecode { font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 600; color: var(--fg); }
+  .timecode span { color: var(--fg-muted); font-weight: 400; }
+
+  /* RIGHT PANEL */
+  .inspector-col { display: flex; flex-direction: column; background: var(--bg); min-height: 0; overflow: hidden; }
+  .panel-tabs {
+    display: flex; border-bottom: 1px solid var(--border); padding: 6px 10px 0; gap: 4px; background: var(--bg-subtle);
+  }
+  .panel-tab {
+    border: none; border-bottom: 2px solid transparent; border-radius: 0; box-shadow: none; background: transparent;
+    padding: 7px 12px; font-size: 12px; font-weight: 600; color: var(--fg-muted);
+  }
+  .panel-tab.active { color: var(--fg); border-bottom-color: var(--fg); background: transparent; }
+  .panel-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+  .char-card {
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; background: var(--bg-subtle);
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .char-row { display: flex; align-items: center; gap: 7px; }
+  .char-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+
+  .field-lbl { font-size: 11px; font-weight: 600; color: var(--fg-muted); margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+  .emo-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; }
+  .emo-btn {
+    justify-content: flex-start; padding: 5px 8px; font-size: 11.5px; border-radius: var(--radius-sm);
+    background: var(--bg-subtle); border: 1px solid var(--border);
+  }
+  .emo-btn.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+
+  /* TIMELINE */
+  .timeline-wrap {
+    height: 356px; flex-shrink: 0; display: flex; flex-direction: column; background: var(--bg);
+    user-select: none; position: relative;
+  }
+  .timeline-wrap.drag-over::after {
+    content: "MP4 video kadrlar yoki MP3 musiqani shu yerga tashlang";
+    position: absolute; inset: 6px; border: 2px dashed #2563eb; border-radius: var(--radius-lg);
+    background: rgba(37, 99, 235, 0.08); color: #1d4ed8; font-weight: 700; font-size: 15px;
+    display: grid; place-items: center; z-index: 40; pointer-events: none;
+  }
+  .tl-toolbar {
+    height: 40px; border-bottom: 1px solid var(--border); padding: 0 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--bg-subtle); flex-shrink: 0;
+  }
+  .tl-tools-left, .tl-tools-right { display: flex; align-items: center; gap: 6px; }
+
+  .tl-body { flex: 1; display: flex; min-height: 0; overflow-y: auto; overflow-x: hidden; position: relative; align-items: stretch; }
+  .tl-labels {
+    width: 118px; flex-shrink: 0; border-right: 1px solid var(--border); background: var(--bg-subtle);
+    display: flex; flex-direction: column; z-index: 15;
+  }
+  .tl-lbl-ruler { height: 26px; flex-shrink: 0; border-bottom: 1px solid var(--border); font-size: 10px; color: var(--fg-muted); display: flex; align-items: center; padding: 0 10px; font-weight: 600; text-transform: uppercase; }
+  .tl-lbl-track {
+    height: 66px; flex-shrink: 0; border-bottom: 1px solid var(--border); padding: 0 8px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .tl-badge {
+    width: 24px; height: 22px; border-radius: 5px; font-size: 10.5px; font-weight: 700;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .tl-badge.v1 { background: #e0e7ff; color: #3730a3; }
+  .tl-badge.a1 { background: #e0f2fe; color: #0369a1; }
+  .tl-badge.a2 { background: #ede9fe; color: #6d28d9; }
+  .tl-badge.a3 { background: #d1fae5; color: #047857; }
+  .tl-lbl-meta { display: flex; flex-direction: column; min-width: 0; }
+  .tl-lbl-meta strong { font-size: 11px; color: var(--fg); line-height: 1.2; }
+  .tl-lbl-meta span { font-size: 9.5px; color: var(--fg-muted); line-height: 1.2; }
+
+  .tl-scroll { flex: 1; overflow-x: auto; overflow-y: visible; position: relative; background: #fcfcfd; }
+  .tl-canvas { position: relative; min-height: 100%; min-width: 100%; display: flex; flex-direction: column; }
+
+  .tl-ruler {
+    height: 26px; border-bottom: 1px solid var(--border); position: relative; cursor: pointer;
+    background: var(--bg); flex-shrink: 0;
+  }
+  .tl-tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--border); font-size: 10px; color: var(--fg-muted); padding-left: 3px; padding-top: 2px; pointer-events: none; }
+
+  .tl-track { height: 66px; flex-shrink: 0; border-bottom: 1px solid var(--border); position: relative; }
+  .tl-track.sep-after { border-bottom: 2px solid var(--border-strong); }
+  .tl-playhead {
+    position: absolute; top: 0; bottom: 0; width: 2px; background: #ef4444; z-index: 25; pointer-events: none;
+  }
+  .tl-playhead::before {
+    content: ""; position: absolute; top: 0; left: -5px; width: 12px; height: 12px;
+    background: #ef4444; clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+
+  /* CLIPS */
+  .clip {
+    position: absolute; top: 5px; bottom: 5px; border-radius: 6px; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 3px 7px; cursor: grab; border: 1.5px solid transparent; transition: box-shadow 0.12s;
+  }
+  .clip:active { cursor: grabbing; }
+  .clip.selected { border-color: #09090b !important; box-shadow: 0 0 0 2px rgba(9,9,11,0.18); z-index: 10; }
+
+  .clip-video { background: #18181b; border-color: #6366f1; color: #fff; }
+  .clip-filmstrip {
+    position: absolute; top: 0; bottom: 0; left: 0; height: 100%;
+    object-fit: cover; pointer-events: none; opacity: 0.92;
+  }
+  .clip-video .clip-top-txt, .clip-video .clip-sub {
+    background: rgba(9, 9, 11, 0.68); padding: 1px 5px; border-radius: 4px; width: fit-content; max-width: 100%;
+  }
+  .clip-orig-audio { background: #e0f2fe; border-color: #38bdf8; color: #0c4a6e; }
+  .clip-orig-audio.muted { background: #f4f4f5; border-color: #d4d4d8; color: #71717a; opacity: 0.65; }
+  .clip-orig-audio.muted .clip-top-txt { text-decoration: line-through; }
+  .clip-dub { color: #fff; }
+  .clip-dub.pending { opacity: 0.72; border-style: dashed !important; border-color: rgba(255,255,255,0.85) !important; }
+  .clip-music { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+  .clip-music.muted { background: #f4f4f5 !important; border-color: #d4d4d8 !important; color: #71717a !important; opacity: 0.62; }
+  .clip-music.muted .clip-top-txt { text-decoration: line-through; }
+
+  .clip-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 11px; font-weight: 600; position: relative; z-index: 2; pointer-events: none; }
+  .clip-top-txt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .clip-sub { font-size: 10px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; position: relative; z-index: 2; pointer-events: none; }
+  .clip-wf { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0.32; pointer-events: none; }
+
+  .trim-handle {
+    position: absolute; top: 0; bottom: 0; width: 8px; cursor: ew-resize; z-index: 12;
+    background: rgba(9,9,11,0.08); opacity: 0; transition: opacity 0.12s;
+  }
+  .clip:hover .trim-handle, .clip.selected .trim-handle { opacity: 1; }
+  .trim-l { left: 0; border-right: 2px solid rgba(9,9,11,0.35); }
+  .trim-r { right: 0; border-left: 2px solid rgba(9,9,11,0.35); }
+
+  .clip-mute-btn {
+    pointer-events: auto; background: rgba(255,255,255,0.85); border: 1px solid rgba(0,0,0,0.12);
+    border-radius: 4px; padding: 1px 4px; font-size: 10px; cursor: pointer; color: #09090b;
+  }
+
+  /* TRANSITION PILL ON SEAM */
+  .trans-pill {
+    position: absolute; top: 50%; transform: translate(-50%, -50%); z-index: 16;
+    height: 22px; min-width: 22px; padding: 0 5px; border-radius: 999px;
+    background: #ffffff; border: 1.5px solid #cbd5e1; color: #475569;
+    font-size: 10.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+    cursor: pointer; box-shadow: 0 2px 6px rgba(9,9,11,0.18); transition: transform 0.12s, background 0.12s;
+  }
+  .trans-pill:hover { transform: translate(-50%, -50%) scale(1.12); border-color: #2563eb; color: #2563eb; }
+  .trans-pill.active { background: #2563eb; border-color: #ffffff; color: #ffffff; }
+  .trans-pill.selected { box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35); transform: translate(-50%, -50%) scale(1.12); }
+  .stage-flash { position: absolute; inset: 0; background: #ffffff; opacity: 0; pointer-events: none; z-index: 8; }
+  .marquee-box {
+    position: fixed; border: 1.5px solid #2563eb; background: rgba(37, 99, 235, 0.14);
+    border-radius: 3px; pointer-events: none; z-index: 70; display: none;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 18px; right: 18px; background: #09090b; color: #fff;
+    padding: 9px 14px; border-radius: var(--radius); font-size: 12.5px; font-weight: 500;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.22); z-index: 90; display: none; max-width: 420px;
+  }
+  .toast.err { background: #b91c1c; }
+  .toast.ok { background: #15803d; }
+
+  .spin { animation: sp 0.9s linear infinite; display: inline-block; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hdr-left">
+    <div class="brand">
+      <div class="brand-mark">II</div>
+      <span>UzDub Studio</span>
+    </div>
+    <div class="segmented">
+      <a href="/">Dublyaj</a>
+      <button class="active" style="cursor:default;">
+        <svg class="ic" viewBox="0 0 24 24" style="width:13px;height:13px;"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M8 4v16"/><path d="M16 4v16"/></svg>
+        Montaj Studio
+      </button>
+    </div>
+    <select id="projSelect" style="width:200px;padding:4px 8px;font-size:12px;" onchange="switchProject(this.value)"></select>
+    <button class="sm" onclick="createNewProject()">+ Yangi</button>
+    <button class="sm ghost icon-only" onclick="deleteCurrentProject()" title="Loyihani o'chirish">🗑</button>
+  </div>
+
+  <div class="hdr-right">
+    <button class="sm icon-only" id="btnUndo" onclick="undo()" title="Bekor qilish (Cmd+Z)" disabled>↶</button>
+    <button class="sm icon-only" id="btnRedo" onclick="redo()" title="Qaytarish (Cmd+Shift+Z)" disabled>↷</button>
+    <button class="accent" id="btnAnalyze" onclick="runAiAnalyze()" title="Videodagi 1-3 ta odamni ajratib, tarjima va emotsiyani avtomatik aniqlash">
+      ✨ AI Tahlil
+    </button>
+    <button id="btnExtractSfx" onclick="extractBackgroundSfx()" title="Videodan odam ovozini olib tashlab, shamol, stakan, qadam va fon shovqinlarini (SFX) alohida trekka ajratish">
+      🌬 Fon/SFX ajratish
+    </button>
+    <button id="btnGenAll" onclick="generateAllDubs()" title="Barcha gaplarni tanlangan personaj ovozlari bilan yaratish">
+      🎙 Hammasini ovozlashtirish
+    </button>
+    <button class="primary" id="btnExport" onclick="exportMp4()">
+      Export MP4
+    </button>
+    <a id="btnDownload" class="btn sm ok" style="display:none;background:var(--ok-bg);color:var(--ok-fg);border-color:var(--ok-bd);" download="uzdub_montaj.mp4">
+      ⬇ Yuklab olish
+    </a>
+  </div>
+</header>
+
+<div class="workspace">
+  <div class="upper">
+    <!-- VIDEO PLAYER -->
+    <div class="player-col">
+      <div class="stage" id="stage">
+        <video id="previewVideo" playsinline></video>
+        <div class="stage-empty" id="stageEmpty">
+          <div style="font-size:28px;">🎬</div>
+          <div style="font-size:14px;font-weight:600;color:#fff;">Higgsfield kadrlaringizni yuklang</div>
+          <div style="font-size:12px;line-height:1.5;">5–7 ta MP4 kadrni birdaniga tanlang yoki pastdagi Timeline'ga sudrab tashlang. Keyin <b>✨ AI Tahlil</b> ni bossangiz, personajlar va emotsiyalar avtomatik chiqadi.</div>
+          <button class="primary" onclick="document.getElementById('videoFileInput').click()">+ Video kadrlar yuklash</button>
+        </div>
+        <div class="stage-flash" id="stageFlash"></div>
+        <div class="sub-overlay" id="subOverlay"></div>
+      </div>
+
+      <div class="transport">
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button class="sm icon-only" onclick="seekTo(0)" title="Boshiga qaytish">|◀</button>
+          <button class="sm primary" id="btnPlay" onclick="togglePlay()" style="min-width:74px;">▶ Play</button>
+          <div class="timecode" id="timecode">00:00.0 <span>/ 00:00.0</span></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="sm" id="btnMuteAll" onclick="toggleMuteAllVideos()">🔇 Kadrlar ovozini o'chirish</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT INSPECTOR -->
+    <div class="inspector-col">
+      <div class="panel-tabs">
+        <button class="panel-tab active" id="tabCast" onclick="setTab('cast')">👥 Personajlar (Casting)</button>
+        <button class="panel-tab" id="tabDub" onclick="setTab('dub')">🎙 Gap / Emotsiya</button>
+      </div>
+      <div class="panel-body" id="panelBody"></div>
+    </div>
+  </div>
+
+  <!-- TIMELINE -->
+  <div class="timeline-wrap" id="timelineWrap">
+    <div class="tl-toolbar">
+      <div class="tl-tools-left">
+        <input type="file" id="videoFileInput" accept="video/*" multiple style="display:none" onchange="uploadVideos(this.files); this.value='';" />
+        <input type="file" id="musicFileInput" accept="audio/*" style="display:none" onchange="uploadMusic(this.files[0]); this.value='';" />
+        <input type="file" id="srtFileInput" accept=".srt,.vtt,text/plain" style="display:none" onchange="uploadSrt(this.files[0]); this.value='';" />
+        <button class="sm" onclick="document.getElementById('videoFileInput').click()">+ Kadr (MP4)</button>
+        <button class="sm" onclick="document.getElementById('musicFileInput').click()">+ Musiqa (MP3)</button>
+        <button class="sm" onclick="document.getElementById('srtFileInput').click()" title="Tayyor .srt yoki .vtt subtitr yuklash (xatosiz dublyaj uchun)">📄 Subtitr (SRT)</button>
+        <button class="sm" onclick="addDubAtPlayhead()">+ Gap qo'shish</button>
+        <span style="color:var(--border-strong);">|</span>
+        <button class="sm" onclick="splitAtPlayhead()" title="Playhead turgan joyda kadrni bo'lish (S)">✂️ Bo'lish (S)</button>
+        <button class="sm icon-only" onclick="moveSelectedVideo(-1)" title="Tanlangan kadrni chapga surish">◀</button>
+        <button class="sm icon-only" onclick="moveSelectedVideo(1)" title="Tanlangan kadrni o'ngga surish">▶</button>
+        <span style="color:var(--border-strong);">|</span>
+        <button class="sm" id="btnSelectAllAudio" onclick="selectAllAudio()" title="Barcha dublyaj va fon/musiqa ovozlarini belgilash (Cmd+A)">☑ Hamma ovozlar</button>
+        <button class="sm" onclick="selectAudioFromPlayhead()" title="Qizil chiziqdan o'ngdagi barcha ovozlarni belgilash">⇥ Shu joydan keyingilar</button>
+        <span id="multiSelBar" style="display:none;align-items:center;gap:4px;background:#eff6ff;border:1px solid #bfdbfe;padding:2px 6px;border-radius:6px;font-size:11px;color:#1d4ed8;font-weight:600;">
+          <span id="multiSelCount">0 ta</span>
+          <button class="sm" style="padding:1px 6px;font-size:10.5px;" onclick="nudgeMultiSelected(-0.2)" title="Belgilanganlarni chapga surish">◀ -0.2s</button>
+          <button class="sm" style="padding:1px 6px;font-size:10.5px;" onclick="nudgeMultiSelected(0.2)" title="Belgilanganlarni o'ngga surish">+0.2s ▶</button>
+          <button class="sm ghost icon-only" style="width:20px;height:20px;padding:0;font-size:11px;" onclick="clearMultiSelect()" title="Belgilashni bekor qilish (Esc)">✕</button>
+        </span>
+        <button class="sm destructive" onclick="deleteSelected()" title="Tanlangan klipni o'chirish (Delete)">🗑</button>
+      </div>
+      <div class="tl-tools-right">
+        <span style="font-size:11px;color:var(--fg-muted);">Zoom</span>
+        <input type="range" id="zoomSlider" min="25" max="180" value="75" style="width:95px;" oninput="setZoom(Number(this.value))" />
+      </div>
+    </div>
+
+    <div class="tl-body">
+      <div class="tl-labels">
+        <div class="tl-lbl-ruler">Vaqt</div>
+        <div class="tl-lbl-track" style="border-bottom:2px solid var(--border-strong);"><span class="tl-badge v1">V1</span><div class="tl-lbl-meta"><strong>Video</strong><span>Kadrlar</span></div></div>
+        <div class="tl-lbl-track"><span class="tl-badge a1">A1</span><div class="tl-lbl-meta" style="flex:1;"><strong>Asl ovoz</strong><span>Video</span></div><button class="sm icon-only" id="btnMuteA1" style="width:22px;height:22px;padding:0;font-size:10px;font-weight:700;" onclick="toggleMuteAllVideos()" title="Barcha video kadrlar asl ovozini o'chirish/yoqish">M</button></div>
+        <div class="tl-lbl-track"><span class="tl-badge a2">A2</span><div class="tl-lbl-meta"><strong>Dublyaj</strong><span>O'zbekcha</span></div></div>
+        <div class="tl-lbl-track" id="lblTrackMusic" style="align-items:flex-start;padding-top:14px;"><span class="tl-badge a3">A3</span><div class="tl-lbl-meta" style="flex:1;"><strong>Fon / SFX</strong><span>Qatlamlar</span></div><button class="sm icon-only" id="btnMuteA3" style="width:22px;height:22px;padding:0;font-size:10px;font-weight:700;" onclick="toggleMuteAllMusic()" title="Barcha Fon/SFX va musiqa qatlamlarini birdaniga o'chirish/yoqish">M</button></div>
+      </div>
+
+      <div class="tl-scroll" id="tlScroll">
+        <div class="tl-canvas" id="tlCanvas">
+          <div class="tl-ruler" id="tlRuler"></div>
+          <div class="tl-track sep-after" id="trackVideo"></div>
+          <div class="tl-track" id="trackOrigAudio"></div>
+          <div class="tl-track" id="trackDub"></div>
+          <div class="tl-track" id="trackMusic"></div>
+          <div class="tl-playhead" id="tlPlayhead" style="left:0px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="marquee-box" id="marqueeBox"></div>
+<div class="toast" id="toast"></div>
+<audio id="samplePlayer"></audio>
+
+<script>
+const EMOTIONS = {
+  auto:     { label: "Avto (AI)",       emoji: "🤖", el_tags: "", stability: 0.48 },
+  calm:     { label: "Xotirjam (past)", emoji: "😌", el_tags: "[calm] [low voice]", stability: 0.62 },
+  serious:  { label: "Jiddiy",          emoji: "😐", el_tags: "[serious]", stability: 0.52 },
+  angry:    { label: "G'azabli",        emoji: "😠", el_tags: "[angry] [shouting]", stability: 0.36 },
+  whisper:  { label: "Pichirlab",       emoji: "🤫", el_tags: "[whispers] [quietly]", stability: 0.48 },
+  excited:  { label: "Hayajonli",       emoji: "⚡", el_tags: "[excited]", stability: 0.42 },
+  sad:      { label: "G'amgin",         emoji: "😢", el_tags: "[sad] [softly]", stability: 0.46 },
+  happy:    { label: "Quvnoq / Kulib",  emoji: "😄", el_tags: "[happy] [chuckles]", stability: 0.40 },
+  dramatic: { label: "Dramatik",        emoji: "🎭", el_tags: "[dramatic]", stability: 0.40 },
+};
+const CHAR_COLORS = ["#2563eb", "#9333ea", "#059669", "#d97706", "#e11d48", "#0891b2"];
+const TRANSITIONS = [
+  { id: "none",       cat: "trend",   label: "Yo'q (keskin)",      emoji: "✂️" },
+  // 🔥 Trend / CapCut Pro
+  { id: "hblur",      cat: "trend",   label: "Blur (Xiralashib)",  emoji: "💨" },
+  { id: "zoomin",     cat: "trend",   label: "Zoom In",            emoji: "🔍" },
+  { id: "fadewhite",  cat: "trend",   label: "Oq chaqnash (Flash)",emoji: "⚡" },
+  { id: "fadeblack",  cat: "trend",   label: "Qora orqali",        emoji: "🌑" },
+  { id: "squeezeh",   cat: "trend",   label: "Goriz. siqilish",    emoji: "↔️" },
+  { id: "squeezev",   cat: "trend",   label: "Vert. siqilish",     emoji: "↕️" },
+  { id: "pixelize",   cat: "trend",   label: "Glitch / Piksel",    emoji: "👾" },
+  { id: "radial",     cat: "trend",   label: "Aylanma (Radial)",   emoji: "🌀" },
+  // 💨 Harakat / Whip Pan
+  { id: "smoothleft", cat: "motion",  label: "Whip Chapga",        emoji: "💨" },
+  { id: "smoothright",cat: "motion",  label: "Whip O'ngga",        emoji: "💨" },
+  { id: "smoothup",   cat: "motion",  label: "Whip Tepaga",        emoji: "⬆️" },
+  { id: "smoothdown", cat: "motion",  label: "Whip Pastga",        emoji: "⬇️" },
+  { id: "slideleft",  cat: "motion",  label: "Chapga surilish",    emoji: "⬅️" },
+  { id: "slideright", cat: "motion",  label: "O'ngga surilish",    emoji: "➡️" },
+  { id: "coverleft",  cat: "motion",  label: "Ustidan yopish (L)", emoji: "🃏" },
+  { id: "coverright", cat: "motion",  label: "Ustidan yopish (R)", emoji: "🃏" },
+  // 🎬 Kino / Parda
+  { id: "fade",       cat: "cinema",  label: "Silliq (Crossfade)", emoji: "🌫️" },
+  { id: "dissolve",   cat: "cinema",  label: "Erib o'tish",        emoji: "✨" },
+  { id: "circleopen", cat: "cinema",  label: "Doira ochilish",     emoji: "⭕" },
+  { id: "circleclose",cat: "cinema",  label: "Doira yopilish",     emoji: "⚫" },
+  { id: "horzopen",   cat: "cinema",  label: "Kino parda ochish",  emoji: "🎞️" },
+  { id: "horzclose",  cat: "cinema",  label: "Kino parda yopish",  emoji: "🎞️" },
+  { id: "vertopen",   cat: "cinema",  label: "Eshik ochilish",     emoji: "🚪" },
+  { id: "diagtl",     cat: "cinema",  label: "Diagonal kesish",    emoji: "📐" },
+  // ⚡ Dinamik / Reels
+  { id: "hlwind",     cat: "dynamic", label: "Shamol (Chapga)",    emoji: "🌪️" },
+  { id: "hrwind",     cat: "dynamic", label: "Shamol (O'ngga)",    emoji: "🌪️" },
+  { id: "hlslice",    cat: "dynamic", label: "Bo'laklar (Goriz.)", emoji: "🔪" },
+  { id: "vuslice",    cat: "dynamic", label: "Bo'laklar (Vert.)",  emoji: "🔪" },
+  { id: "wipeleft",   cat: "dynamic", label: "Parda (Chapga)",     emoji: "◀️" },
+  { id: "wiperight",  cat: "dynamic", label: "Parda (O'ngga)",     emoji: "▶️" },
+];
+let TRANS_CAT = "all";
+
+let VOICES = [];
+let PROJECTS = [];
+let PROJ = null;
+let ACTIVE_TAB = "cast";
+let SELECTED = null; // { type: 'video'|'dub'|'music', id: '...' }
+let MULTI_SELECTED = new Set(); // "dub:<id>" | "music:<id>"
+let PX_PER_SEC = 75;
+let PLAYHEAD = 0;
+let IS_PLAYING = false;
+let RAF_ID = null;
+let LAST_TICK = 0;
+let CUR_VID_FILE = "";
+let ACTIVE_AUDIOS = new Map(); // id -> HTMLAudioElement
+
+let UNDO_STACK = [];
+let REDO_STACK = [];
+let SAVE_TIMER = null;
+
+function toast(msg, kind = "") {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "toast " + kind;
+  el.style.display = "block";
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.style.display = "none"; }, 4200);
+}
+
+function fmtTime(s) {
+  s = Math.max(0, Number(s) || 0);
+  const m = Math.floor(s / 60);
+  const r = (s % 60).toFixed(1).padStart(4, "0");
+  return `${String(m).padStart(2, "0")}:${r}`;
+}
+
+function fileUrl(rel) {
+  if (!PROJ || !rel) return "";
+  return `/api/editor/projects/${PROJ.id}/file/${rel}`;
+}
+
+function totalDuration() {
+  if (!PROJ) return 0;
+  let vTot = 0;
+  for (const c of PROJ.video_clips || []) vTot += Math.max(0.1, (c.trim_end ?? c.orig_duration) - (c.trim_start || 0));
+  let dMax = 0;
+  for (const d of PROJ.dub_clips || []) dMax = Math.max(dMax, (d.start || 0) + (d.duration || 1));
+  let mMax = 0;
+  for (const m of PROJ.music_clips || []) mMax = Math.max(mMax, (m.start || 0) + Math.max(0.1, (m.trim_end ?? m.orig_duration) - (m.trim_start || 0)));
+  return Math.max(vTot, dMax, mMax, 0);
+}
+
+function videoClipRanges() {
+  const out = [];
+  let t = 0;
+  for (const c of (PROJ?.video_clips || [])) {
+    const dur = Math.max(0.1, (c.trim_end ?? c.orig_duration) - (c.trim_start || 0));
+    out.push({ clip: c, start: t, end: t + dur, dur });
+    t += dur;
+  }
+  return out;
+}
+
+// ==================== HISTORY & SAVE ====================
+function pushUndo() {
+  if (!PROJ) return;
+  UNDO_STACK.push(JSON.stringify(PROJ));
+  if (UNDO_STACK.length > 40) UNDO_STACK.shift();
+  REDO_STACK = [];
+  updateUndoBtns();
+}
+
+function updateUndoBtns() {
+  document.getElementById("btnUndo").disabled = UNDO_STACK.length === 0;
+  document.getElementById("btnRedo").disabled = REDO_STACK.length === 0;
+}
+
+function undo() {
+  if (!UNDO_STACK.length) return;
+  REDO_STACK.push(JSON.stringify(PROJ));
+  PROJ = JSON.parse(UNDO_STACK.pop());
+  updateUndoBtns();
+  scheduleSave();
+  renderAll();
+}
+
+function redo() {
+  if (!REDO_STACK.length) return;
+  UNDO_STACK.push(JSON.stringify(PROJ));
+  PROJ = JSON.parse(REDO_STACK.pop());
+  updateUndoBtns();
+  scheduleSave();
+  renderAll();
+}
+
+function scheduleSave() {
+  if (!PROJ) return;
+  clearTimeout(SAVE_TIMER);
+  SAVE_TIMER = setTimeout(async () => {
+    try {
+      await fetch(`/api/editor/projects/${PROJ.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(PROJ),
+      });
+    } catch (e) {}
+  }, 450);
+}
+
+async function saveNow() {
+  if (!PROJ) return;
+  clearTimeout(SAVE_TIMER);
+  await fetch(`/api/editor/projects/${PROJ.id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(PROJ),
+  });
+}
+
+// ==================== INIT & PROJECTS ====================
+async function init() {
+  const vr = await fetch("/api/editor/voices").then(r => r.json());
+  VOICES = vr.voices || [];
+  await refreshProjects(true);
+  setupDragDrop();
+  setupTimelineInteractions();
+}
+
+async function refreshProjects(autoOpen = false) {
+  const res = await fetch("/api/editor/projects").then(r => r.json());
+  PROJECTS = res.projects || [];
+  if (PROJECTS.length === 0 && autoOpen) {
+    await createNewProject("Higgsfield Rolik 1", true);
+    return;
+  }
+  renderProjectSelect();
+  if (autoOpen && PROJECTS.length) {
+    await switchProject(PROJECTS[0].id);
+  }
+}
+
+function renderProjectSelect() {
+  const sel = document.getElementById("projSelect");
+  sel.innerHTML = PROJECTS.map(p =>
+    `<option value="${p.id}" ${PROJ && PROJ.id === p.id ? "selected" : ""}>${esc(p.name)} (${p.clip_count} kadr)</option>`
+  ).join("");
+}
+
+async function createNewProject(defaultName = "", silent = false) {
+  const name = defaultName || prompt("Yangi montaj loyihasi nomi:", `Rolik ${PROJECTS.length + 1}`);
+  if (!name) return;
+  const res = await fetch("/api/editor/projects", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  }).then(r => r.json());
+  if (res.project) {
+    PROJ = res.project;
+    UNDO_STACK = []; REDO_STACK = []; updateUndoBtns();
+    SELECTED = null; MULTI_SELECTED.clear(); PLAYHEAD = 0; CUR_VID_FILE = "";
+    await refreshProjects(false);
+    renderProjectSelect();
+    renderAll();
+    if (!silent) toast("Yangi loyiha yaratildi", "ok");
+  }
+}
+
+async function switchProject(eid) {
+  pausePlay();
+  const res = await fetch(`/api/editor/projects/${eid}`).then(r => r.json());
+  if (res.project) {
+    PROJ = res.project;
+    UNDO_STACK = []; REDO_STACK = []; updateUndoBtns();
+    SELECTED = null; MULTI_SELECTED.clear(); PLAYHEAD = 0; CUR_VID_FILE = "";
+    renderProjectSelect();
+    renderAll();
+    syncPreviewToPlayhead(true);
+  }
+}
+
+async function deleteCurrentProject() {
+  if (!PROJ || !confirm(`"${PROJ.name}" loyihasini o'chirasizmi?`)) return;
+  pausePlay();
+  await fetch(`/api/editor/projects/${PROJ.id}`, { method: "DELETE" });
+  PROJ = null;
+  await refreshProjects(true);
+  toast("Loyiha o'chirildi");
+}
+
+// ==================== UPLOADS ====================
+async function uploadVideos(fileList) {
+  if (!PROJ || !fileList || !fileList.length) return;
+  const fd = new FormData();
+  for (const f of fileList) fd.append("files", f);
+  toast(`${fileList.length} ta kadr yuklanmoqda...`);
+  try {
+    const res = await fetch(`/api/editor/projects/${PROJ.id}/upload-video`, { method: "POST", body: fd }).then(r => r.json());
+    if (res.ok) {
+      pushUndo();
+      PROJ = res.project;
+      renderAll();
+      syncPreviewToPlayhead(true);
+      toast(`${res.added.length} ta kadr qo'shildi`, "ok");
+    } else toast(res.error || "Yuklashda xato", "err");
+  } catch (e) { toast("Yuklashda xato: " + e.message, "err"); }
+}
+
+async function uploadMusic(file) {
+  if (!PROJ || !file) return;
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("start", String(PLAYHEAD.toFixed(2)));
+  toast("Musiqa yuklanmoqda...");
+  try {
+    const res = await fetch(`/api/editor/projects/${PROJ.id}/upload-music`, { method: "POST", body: fd }).then(r => r.json());
+    if (res.ok) {
+      pushUndo();
+      PROJ = res.project;
+      renderAll();
+      toast("Musiqa qo'shildi", "ok");
+    } else toast(res.error || "Musiqa xatosi", "err");
+  } catch (e) { toast("Musiqa xatosi: " + e.message, "err"); }
+}
+
+async function uploadSrt(file) {
+  if (!PROJ || !file) return;
+  const doTranslate = confirm(
+    `"${file.name}" subtitri chet tilidami (o'zbekchaga tarjima qilaymi)?\n\n` +
+    `• OK — O'zbekchaga tarjima qilib yuklash\n` +
+    `• Cancel — O'ziday (tayyor o'zbekcha matn sifatida) yuklash`
+  );
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("translate", doTranslate ? "true" : "false");
+  toast(doTranslate ? "Subtitr tarjima qilinib yuklanmoqda..." : "Subtitr yuklanmoqda...");
+  try {
+    const res = await fetch(`/api/editor/projects/${PROJ.id}/upload-srt`, { method: "POST", body: fd }).then(r => r.json());
+    if (res.ok) {
+      pushUndo();
+      PROJ = res.project;
+      ACTIVE_AUDIOS.clear();
+      ACTIVE_TAB = "cast";
+      renderAll();
+      toast(`${res.imported} ta subtitr qatori '😌 Xotirjam (past)' emotsiya bilan yuklandi! Endi ovoz tanlab 'Hammasini ovozlashtirish' ni bosing.`, "ok");
+    } else toast(res.error || "Subtitr yuklashda xato", "err");
+  } catch (e) { toast("Subtitr yuklashda xato: " + e.message, "err"); }
+}
+
+function setupDragDrop() {
+  const wrap = document.getElementById("timelineWrap");
+  wrap.addEventListener("dragover", e => { e.preventDefault(); wrap.classList.add("drag-over"); });
+  wrap.addEventListener("dragleave", () => wrap.classList.remove("drag-over"));
+  wrap.addEventListener("drop", e => {
+    e.preventDefault();
+    wrap.classList.remove("drag-over");
+    const files = Array.from(e.dataTransfer.files || []);
+    const vids = files.filter(f => f.type.startsWith("video/") || /\.(mp4|mov|webm|mkv)$/i.test(f.name));
+    const auds = files.filter(f => f.type.startsWith("audio/") || /\.(mp3|wav|m4a|aac|ogg)$/i.test(f.name));
+    const srts = files.filter(f => /\.(srt|vtt)$/i.test(f.name));
+    if (vids.length) uploadVideos(vids);
+    for (const a of auds) uploadMusic(a);
+    if (srts.length) uploadSrt(srts[0]);
+  });
+}
+
+// ==================== AI ANALYZE & TTS ====================
+async function runAiAnalyze() {
+  if (!PROJ || !(PROJ.video_clips || []).length) {
+    return toast("Avval video kadr yuklang", "err");
+  }
+  await saveNow();
+  const btn = document.getElementById("btnAnalyze");
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spin">⏳</span> Tahlil qilinmoqda...`;
+  toast("AI videodagi odamlarni, gaplarni va emotsiyalarni tahlil qilyapti...");
+  try {
+    const res = await fetch(`/api/editor/projects/${PROJ.id}/analyze`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source_lang: "auto" }),
+    }).then(r => r.json());
+    if (res.ok) {
+      pushUndo();
+      PROJ = res.project;
+      ACTIVE_TAB = "cast";
+      renderAll();
+      toast(`Topildi: ${res.detected_speakers} ta odam, ${res.detected_lines} ta gap! Endi Casting'da ovozlarni tekshirib "Hammasini ovozlashtirish" ni bosing.`, "ok");
+    } else {
+      toast(res.error || "Tahlil xatosi", "err");
+    }
+  } catch (e) {
+    toast("Tahlil xatosi: " + e.message, "err");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `✨ AI Tahlil`;
+  }
+}
+
+async function extractBackgroundSfx() {
+  if (!PROJ || !(PROJ.video_clips || []).length) {
+    return toast("Avval video kadr yuklang", "err");
+  }
+  await saveNow();
+  const btn = document.getElementById("btnExtractSfx");
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spin">⏳</span> Ajratilmoqda...`;
+  toast("Demucs videodagi shamol, qadam va fon shovqinlarini (nutqsiz) ajratyapti (15–30 soniya)...");
+  try {
+    const res = await fetch(`/api/editor/projects/${PROJ.id}/extract-sfx`, { method: "POST" }).then(r => r.json());
+    if (res.ok) {
+      pushUndo();
+      PROJ = res.project;
+      ACTIVE_AUDIOS.clear();
+      SELECTED = { type: "music", id: res.clip.id };
+      ACTIVE_TAB = "dub";
+      document.getElementById("tabCast").classList.remove("active");
+      document.getElementById("tabDub").classList.add("active");
+      renderAll();
+      syncPreviewToPlayhead(true);
+      toast("Tayyor! Shamol va fon shovqinlari A3 trekka tushdi (asl nutq avtomatik o'chirildi).", "ok");
+    } else {
+      toast(res.error || "SFX ajratishda xato", "err");
+    }
+  } catch (e) {
+    toast("SFX ajratishda xato: " + e.message, "err");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `🌬 Fon/SFX ajratish`;
+  }
+}
+
+async function generateAllDubs() {
+  if (!PROJ || !(PROJ.dub_clips || []).length) {
+    return toast("Avval '✨ AI Tahlil' bosing yoki '+ Gap qo'shish' bilan matn kiriting", "err");
+  }
+  await saveNow();
+  const pending = (PROJ.dub_clips || []).filter(d => !d.file && (d.text || "").trim());
+  const targetIds = pending.length > 0 ? pending.map(d => d.id) : ["all"];
+  const btn = document.getElementById("btnGenAll");
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spin">⏳</span> Ovozlashtirilmoqda...`;
+  toast(pending.length > 0 ? `${pending.length} ta yangi/o'zgargan gap ovozlashtirilmoqda...` : "Barcha gaplar qayta ovozlashtirilmoqda...");
+  try {
+    const res = await fetch(`/api/editor/projects/${PROJ.id}/tts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clip_ids: targetIds, auto_mute_video: true }),
+    }).then(r => r.json());
+    if (res.ok) {
+      pushUndo();
+      PROJ = res.project;
+      ACTIVE_AUDIOS.clear();
+      renderAll();
+      syncPreviewToPlayhead(true);
+      toast(`${res.generated} ta gap tayyor! Asl yomon ovoz avtomatik o'chirildi.`, "ok");
+    } else {
+      if (res.project) { PROJ = res.project; renderAll(); }
+      toast(res.error || "TTS xatosi", "err");
+    }
+  } catch (e) {
+    toast("TTS xatosi: " + e.message, "err");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `🎙 Hammasini ovozlashtirish`;
+  }
+}
+
+async function generateSingleDub(clipId, newTake = false) {
+  await saveNow();
+  toast(newTake ? "Yangi dubl yaratilmoqda..." : "Ovoz yaratilmoqda...");
+  try {
+    const res = await fetch(`/api/editor/projects/${PROJ.id}/tts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clip_ids: [clipId], new_take: newTake, auto_mute_video: false }),
+    }).then(r => r.json());
+    if (res.ok) {
+      PROJ = res.project;
+      renderAll();
+      toast("Ovoz tayyor!", "ok");
+      // Darhol eshittirib ko'rish
+      const dc = PROJ.dub_clips.find(x => x.id === clipId);
+      ACTIVE_AUDIOS.delete(clipId);
+      if (dc && dc.file) {
+        const sp = document.getElementById("samplePlayer");
+        sp.src = fileUrl(dc.file) + "?t=" + Date.now();
+        sp.play().catch(() => {});
+      }
+    } else toast(res.error || "TTS xatosi", "err");
+  } catch (e) { toast("TTS xatosi: " + e.message, "err"); }
+}
+
+async function exportMp4() {
+  if (!PROJ || !(PROJ.video_clips || []).length) return toast("Avval kadr yuklang", "err");
+  await saveNow();
+  const btn = document.getElementById("btnExport");
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spin">⏳</span> Export qilinmoqda...`;
+  toast("FFmpeg barcha kadrlarni, dublyajni va musiqani birlashtiryapti...");
+  try {
+    const res = await fetch(`/api/editor/projects/${PROJ.id}/export`, { method: "POST" }).then(r => r.json());
+    if (res.ok) {
+      PROJ.exported_file = "export.mp4";
+      const dl = document.getElementById("btnDownload");
+      dl.href = res.url;
+      dl.style.display = "inline-flex";
+      toast("Tayyor MP4 yaratildi! 'Yuklab olish' tugmasini bosing.", "ok");
+    } else toast(res.error || "Export xatosi", "err");
+  } catch (e) { toast("Export xatosi: " + e.message, "err"); }
+  finally { btn.disabled = false; btn.innerHTML = `Export MP4`; }
+}
+
+// ==================== EDIT ACTIONS ====================
+function addCharacter() {
+  if (!PROJ) return;
+  pushUndo();
+  const idx = PROJ.characters.length;
+  const v = VOICES[idx % Math.max(1, VOICES.length)] || {};
+  PROJ.characters.push({
+    id: "char_" + Date.now().toString(36),
+    name: `${idx + 1}-odam`,
+    color: CHAR_COLORS[idx % CHAR_COLORS.length],
+    voice_id: v.voice_id || "",
+    voice_name: v.name || "",
+    stability: v.stability || 0.45,
+  });
+  scheduleSave();
+  renderAll();
+}
+
+function addDubAtPlayhead() {
+  if (!PROJ) return;
+  pushUndo();
+  const ch = PROJ.characters[0];
+  const id = "dc_" + Date.now().toString(36);
+  PROJ.dub_clips.push({
+    id,
+    character_id: ch ? ch.id : "",
+    start: Number(PLAYHEAD.toFixed(2)),
+    duration: 2.0,
+    orig_text: "",
+    text: "",
+    tts_text: "",
+    el_tags: "[calm] [low voice]",
+    emotion_preset: "calm",
+    stability: 0.62,
+    speed: 1.0,
+    volume: 1.0,
+    file: "",
+    peaks: [],
+  });
+  SELECTED = { type: "dub", id };
+  ACTIVE_TAB = "dub";
+  scheduleSave();
+  renderAll();
+  setTimeout(() => { const ta = document.getElementById("dubTextArea"); if (ta) ta.focus(); }, 30);
+}
+
+function splitAtPlayhead() {
+  if (!PROJ) return;
+  // Agar A3 Fon/SFX/Musiqa klipi tanlangan bo'lsa va Playhead uning ichida bo'lsa — o'shani bo'lamiz!
+  if (SELECTED && SELECTED.type === "music") {
+    const idx = (PROJ.music_clips || []).findIndex(m => m.id === SELECTED.id);
+    if (idx >= 0) {
+      const m = PROJ.music_clips[idx];
+      const dur = Math.max(0.2, (m.trim_end ?? m.orig_duration) - (m.trim_start || 0));
+      const mStart = m.start || 0;
+      if (PLAYHEAD > mStart + 0.15 && PLAYHEAD < mStart + dur - 0.15) {
+        pushUndo();
+        const offset = PLAYHEAD - mStart;
+        const splitPt = Number(((m.trim_start || 0) + offset).toFixed(3));
+        const left = { ...m, trim_end: splitPt };
+        const right = {
+          ...m,
+          id: "mc_" + Date.now().toString(36),
+          start: Number(PLAYHEAD.toFixed(2)),
+          trim_start: splitPt,
+        };
+        PROJ.music_clips.splice(idx, 1, left, right);
+        SELECTED = { type: "music", id: right.id };
+        ACTIVE_AUDIOS.delete(m.id);
+        scheduleSave();
+        renderAll();
+        toast("Audio/SFX qatlami 2 ga bo'lindi! Endi keraksiz shovqinli bo'lakni Delete bilan o'chiring.", "ok");
+        return;
+      }
+    }
+  }
+  const ranges = videoClipRanges();
+  const hit = ranges.find(r => PLAYHEAD > r.start + 0.15 && PLAYHEAD < r.end - 0.15);
+  if (!hit) return toast("Bo'lish uchun qizil chiziqni klipning o'rtasiga qo'ying", "err");
+  pushUndo();
+  const idx = PROJ.video_clips.findIndex(c => c.id === hit.clip.id);
+  const offset = PLAYHEAD - hit.start;
+  const splitPoint = Number(((hit.clip.trim_start || 0) + offset).toFixed(3));
+  const left = { ...hit.clip, trim_end: splitPoint };
+  const right = { ...hit.clip, id: "vc_" + Date.now().toString(36), trim_start: splitPoint };
+  PROJ.video_clips.splice(idx, 1, left, right);
+  SELECTED = { type: "video", id: right.id };
+  scheduleSave();
+  renderAll();
+  toast("Kadr 2 ga bo'lindi", "ok");
+}
+
+function moveSelectedVideo(dir) {
+  if (!PROJ || !SELECTED || SELECTED.type !== "video") return toast("Avval video kadrni tanlang");
+  const idx = PROJ.video_clips.findIndex(c => c.id === SELECTED.id);
+  const ni = idx + dir;
+  if (idx < 0 || ni < 0 || ni >= PROJ.video_clips.length) return;
+  pushUndo();
+  const [item] = PROJ.video_clips.splice(idx, 1);
+  PROJ.video_clips.splice(ni, 0, item);
+  scheduleSave();
+  renderAll();
+  syncPreviewToPlayhead(true);
+}
+
+function deleteSelected() {
+  if (!PROJ) return;
+  if (MULTI_SELECTED.size > 1) {
+    if (!confirm(`Belgilangan ${MULTI_SELECTED.size} ta ovoz klipini o'chirasizmi?`)) return;
+    pushUndo();
+    PROJ.dub_clips = (PROJ.dub_clips || []).filter(d => !MULTI_SELECTED.has("dub:" + d.id));
+    PROJ.music_clips = (PROJ.music_clips || []).filter(m => !MULTI_SELECTED.has("music:" + m.id));
+    MULTI_SELECTED.clear();
+    SELECTED = null;
+    ACTIVE_AUDIOS.clear();
+    scheduleSave();
+    renderAll();
+    syncPreviewToPlayhead(true);
+    return;
+  }
+  if (!SELECTED) return;
+  pushUndo();
+  if (SELECTED.type === "video") PROJ.video_clips = PROJ.video_clips.filter(c => c.id !== SELECTED.id);
+  if (SELECTED.type === "dub") PROJ.dub_clips = PROJ.dub_clips.filter(c => c.id !== SELECTED.id);
+  if (SELECTED.type === "music") PROJ.music_clips = PROJ.music_clips.filter(c => c.id !== SELECTED.id);
+  MULTI_SELECTED.delete(`${SELECTED.type}:${SELECTED.id}`);
+  SELECTED = null;
+  scheduleSave();
+  renderAll();
+  syncPreviewToPlayhead(true);
+}
+
+function updateMultiSelBar() {
+  const bar = document.getElementById("multiSelBar");
+  const cnt = document.getElementById("multiSelCount");
+  const btn = document.getElementById("btnSelectAllAudio");
+  if (!bar) return;
+  if (MULTI_SELECTED.size > 0) {
+    bar.style.display = "inline-flex";
+    cnt.textContent = `${MULTI_SELECTED.size} ta ovoz`;
+    if (btn) btn.classList.add("primary");
+  } else {
+    bar.style.display = "none";
+    if (btn) btn.classList.remove("primary");
+  }
+}
+
+function selectAllAudio() {
+  if (!PROJ) return;
+  const allKeys = [
+    ...(PROJ.dub_clips || []).map(d => "dub:" + d.id),
+    ...(PROJ.music_clips || []).map(m => "music:" + m.id),
+  ];
+  if (!allKeys.length) return toast("Belgilash uchun ovoz klipi yo'q");
+  if (MULTI_SELECTED.size === allKeys.length) {
+    MULTI_SELECTED.clear();
+    updateMultiSelBar();
+    renderTimeline();
+    return;
+  }
+  MULTI_SELECTED = new Set(allKeys);
+  updateMultiSelBar();
+  renderTimeline();
+  toast(`${MULTI_SELECTED.size} ta ovoz belgilandi — istalgan birini ushlab yon tomonga suring!`, "ok");
+}
+
+function selectAudioFromPlayhead() {
+  if (!PROJ) return;
+  const keys = [
+    ...(PROJ.dub_clips || []).filter(d => (d.start || 0) >= PLAYHEAD - 0.05).map(d => "dub:" + d.id),
+    ...(PROJ.music_clips || []).filter(m => (m.start || 0) >= PLAYHEAD - 0.05).map(m => "music:" + m.id),
+  ];
+  if (!keys.length) return toast("Qizil chiziqdan o'ngda ovoz klipi topilmadi");
+  MULTI_SELECTED = new Set(keys);
+  updateMultiSelBar();
+  renderTimeline();
+  toast(`${fmtTime(PLAYHEAD)} dan keyingilari (${keys.length} ta ovoz) belgilandi — endi surishingiz mumkin!`, "ok");
+}
+
+function clearMultiSelect() {
+  MULTI_SELECTED.clear();
+  updateMultiSelBar();
+  renderTimeline();
+}
+
+function getMultiSelectedItems() {
+  const items = [];
+  for (const d of PROJ.dub_clips || []) {
+    if (MULTI_SELECTED.has("dub:" + d.id)) items.push(d);
+  }
+  for (const m of PROJ.music_clips || []) {
+    if (MULTI_SELECTED.has("music:" + m.id)) items.push(m);
+  }
+  return items;
+}
+
+function nudgeMultiSelected(deltaSec) {
+  const items = getMultiSelectedItems();
+  if (!items.length) return;
+  const minStart = Math.min(...items.map(x => x.start || 0));
+  const clamped = Math.max(-minStart, deltaSec);
+  if (Math.abs(clamped) < 0.001) return;
+  pushUndo();
+  for (const it of items) {
+    it.start = Math.max(0, Number(((it.start || 0) + clamped).toFixed(2)));
+  }
+  scheduleSave();
+  renderTimeline();
+  renderInspector();
+}
+
+function toggleMuteAllVideos() {
+  if (!PROJ || !PROJ.video_clips.length) return;
+  pushUndo();
+  const anyUnmuted = PROJ.video_clips.some(c => !c.muted);
+  PROJ.video_clips.forEach(c => { c.muted = anyUnmuted; });
+  scheduleSave();
+  renderAll();
+  syncPreviewToPlayhead(false);
+}
+
+function toggleMuteAllMusic() {
+  if (!PROJ || !(PROJ.music_clips || []).length) return;
+  pushUndo();
+  const anyUnmuted = PROJ.music_clips.some(m => !m.muted);
+  PROJ.music_clips.forEach(m => {
+    m.muted = anyUnmuted;
+    if (anyUnmuted) {
+      const a = ACTIVE_AUDIOS.get(m.id);
+      if (a) a.pause();
+    }
+  });
+  scheduleSave();
+  renderAll();
+  syncPreviewToPlayhead(false);
+}
+
+// ==================== RENDERING ====================
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+
+function setTab(t) {
+  ACTIVE_TAB = t;
+  document.getElementById("tabCast").classList.toggle("active", t === "cast");
+  document.getElementById("tabDub").classList.toggle("active", t === "dub");
+  renderInspector();
+}
+
+function renderAll() {
+  if (!PROJ) return;
+  const hasV = (PROJ.video_clips || []).length > 0;
+  document.getElementById("stageEmpty").style.display = hasV ? "none" : "flex";
+  document.getElementById("previewVideo").style.display = hasV ? "block" : "none";
+  const allMuted = hasV && PROJ.video_clips.every(c => c.muted);
+  document.getElementById("btnMuteAll").textContent = allMuted ? "🔊 Kadrlar ovozini yoqish" : "🔇 Kadrlar ovozini o'chirish";
+  const bA1 = document.getElementById("btnMuteA1");
+  if (bA1) { bA1.style.background = allMuted ? "#ef4444" : ""; bA1.style.color = allMuted ? "#fff" : ""; bA1.style.borderColor = allMuted ? "#ef4444" : ""; }
+  const allM = (PROJ.music_clips || []).length > 0 && PROJ.music_clips.every(m => m.muted);
+  const bA3 = document.getElementById("btnMuteA3");
+  if (bA3) { bA3.style.background = allM ? "#ef4444" : ""; bA3.style.color = allM ? "#fff" : ""; bA3.style.borderColor = allM ? "#ef4444" : ""; }
+  const dl = document.getElementById("btnDownload");
+  if (PROJ.exported_file) {
+    dl.href = fileUrl(PROJ.exported_file);
+    dl.style.display = "inline-flex";
+  } else {
+    dl.style.display = "none";
+  }
+  renderInspector();
+  renderTimeline();
+  updateTimecode();
+}
+
+function renderInspector() {
+  const body = document.getElementById("panelBody");
+  if (!PROJ) { body.innerHTML = ""; return; }
+
+  if (ACTIVE_TAB === "cast") {
+    const uzb = VOICES.filter(v => v.category === "uzbank");
+    const cln = VOICES.filter(v => v.category === "cloned");
+    const oth = VOICES.filter(v => v.category !== "uzbank" && v.category !== "cloned");
+
+    const buildOpts = (selId) => {
+      const grp = (title, arr) => arr.length ? `<optgroup label="${title}">${arr.map(v => `<option value="${v.voice_id}" ${v.voice_id === selId ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</optgroup>` : "";
+      return grp("★ UzBank (O'zbekcha)", uzb) + grp("🎙 Klonlangan ovozlar", cln) + grp("🌐 ElevenLabs", oth);
+    };
+
+    let html = `<div style="font-size:11.5px;color:var(--fg-muted);background:var(--bg-subtle);padding:8px 10px;border-radius:var(--radius-sm);border:1px solid var(--border);">
+      Har bir odamga ovoz tanlang — videodagi uning <b>barcha gaplariga</b> avtomatik qo'llanadi.
+    </div>`;
+
+    for (const ch of PROJ.characters || []) {
+      const cnt = (PROJ.dub_clips || []).filter(d => d.character_id === ch.id).length;
+      const vObj = VOICES.find(v => v.voice_id === ch.voice_id);
+      html += `
+        <div class="char-card">
+          <div class="char-row">
+            <span class="char-dot" style="background:${ch.color};"></span>
+            <input type="text" value="${esc(ch.name)}" style="font-weight:600;padding:4px 7px;" onchange="updateChar('${ch.id}','name',this.value)" />
+            <span class="badge">${cnt} gap</span>
+            <button class="sm ghost icon-only" onclick="removeChar('${ch.id}')" title="O'chirish">✕</button>
+          </div>
+          <div class="char-row">
+            <select style="flex:1;font-size:12px;" onchange="updateCharVoice('${ch.id}', this.value)">
+              ${buildOpts(ch.voice_id)}
+            </select>
+            ${vObj && vObj.preview_url ? `<button class="sm icon-only" onclick="previewVoice('${esc(vObj.preview_url)}')" title="Ovozni eshitish">▶</button>` : ""}
+          </div>
+        </div>
+      `;
+    }
+    html += `
+      <div style="display:flex;gap:6px;">
+        <button class="sm" style="flex:1;" onclick="addCharacter()">+ Personaj qo'shish</button>
+        <button class="sm" onclick="setAllDubsCalm()" title="Barcha gaplarni xotirjam, past ohangga o'tkazish">😌 Hammasini xotirjam qilish</button>
+      </div>
+    `;
+    body.innerHTML = html;
+    return;
+  }
+
+  // TAB: DUB / INSPECTOR
+  let html = `<button class="primary sm" style="width:100%;" onclick="addDubAtPlayhead()">+ Playhead joyiga (${fmtTime(PLAYHEAD)}) yangi gap qo'shish</button>`;
+
+  if (SELECTED && SELECTED.type === "dub") {
+    const dc = (PROJ.dub_clips || []).find(d => d.id === SELECTED.id);
+    if (dc) {
+      const sortedDubs = [...(PROJ.dub_clips || [])].sort((a,b) => a.start - b.start);
+      const sIdx = sortedDubs.findIndex(x => x.id === dc.id);
+      const nextClip = sIdx >= 0 && sIdx + 1 < sortedDubs.length ? sortedDubs[sIdx + 1] : null;
+      const overlap = nextClip ? ((dc.start + (dc.duration || 0)) - nextClip.start) : 0;
+
+      const charPills = (PROJ.characters || []).map(c =>
+        `<button class="sm" style="flex:1;${c.id === dc.character_id ? `background:${c.color};color:#fff;border-color:${c.color};` : ""}" onclick="updateDub('${dc.id}','character_id','${c.id}')">${esc(c.name)}</button>`
+      ).join("");
+      const emoBtns = Object.entries(EMOTIONS).map(([k, v]) =>
+        `<button class="emo-btn ${(dc.emotion_preset || "auto") === k ? "active" : ""}" onclick="setDubEmotion('${dc.id}','${k}')">${v.emoji} ${v.label}</button>`
+      ).join("");
+      const spVal = Number(dc.speed || 1.0);
+      const stabVal = Number(dc.stability ?? 0.50);
+
+      html += `
+        <div style="border:1px solid var(--border);border-radius:var(--radius);padding:10px;display:flex;flex-direction:column;gap:9px;background:var(--bg-subtle);">
+          <div>
+            <div class="field-lbl">
+              <span>Personaj (1 bosishda almashtirish)</span>
+              <span>
+                ${overlap > 0.08 ? `<span class="badge warn" style="background:var(--err-bg);color:var(--err-fg);border-color:var(--err-bd);">⚠️ +${overlap.toFixed(1)}s ustiga chiqdi</span>` : (dc.file ? '<span class="badge ok">Tayyor</span>' : '<span class="badge warn">Kutilmoqda</span>')}
+              </span>
+            </div>
+            <div style="display:flex;gap:5px;flex-wrap:wrap;">${charPills}</div>
+            ${(PROJ.characters || []).length >= 2 ? `<button class="sm ghost" style="width:100%;margin-top:4px;font-size:11px;color:#2563eb;" onclick="swapSpeakersFromHere('${dc.id}')">🔄 Shu gapdan oxirigacha 1-odam ↔ 2-odam almashtirish</button>` : ""}
+          </div>
+          ${dc.orig_text ? `<div style="font-size:11px;color:var(--fg-muted);background:var(--bg);padding:5px 7px;border-radius:5px;border:1px solid var(--border);"><b>Asl:</b> ${esc(dc.orig_text)}</div>` : ""}
+          <div>
+            <div class="field-lbl">
+              <span>O'zbekcha matn</span>
+              <button class="sm ghost" style="padding:1px 6px;font-size:10.5px;" onclick="splitDubClip('${dc.id}')" title="Kursor turgan joydan yoki oxirgi gapdan 2 ta alohida klipga bo'lish">✂️ 2 ga bo'lish</button>
+            </div>
+            <textarea id="dubTextArea" rows="3" placeholder="O'zbekcha dublyaj matnini yozing..." oninput="updateDub('${dc.id}','text',this.value,true)">${esc(dc.text)}</textarea>
+            <input type="text" style="margin-top:5px;font-size:11.5px;padding:4px 7px;" placeholder="Talaffuz tuzatish (ixtiyoriy, masalan: Aaldamasang...)" value="${esc(dc.tts_text || "")}" oninput="updateDub('${dc.id}','tts_text',this.value,true)" />
+          </div>
+          <div>
+            <div class="field-lbl"><span>Emotsiya</span><span style="font-weight:400;font-size:10px;">${esc(dc.el_tags || "AI tanlaydi")}</span></div>
+            <div class="emo-grid">${emoBtns}</div>
+          </div>
+          <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:7px 8px;display:flex;flex-direction:column;gap:6px;">
+            <div class="field-lbl" style="margin:0;">
+              <span>⚡ Tezlik: <b>${spVal.toFixed(2)}x</b> (${(dc.duration || 0).toFixed(2)}s)</span>
+              ${dc.file ? `<button class="sm" style="padding:2px 7px;font-size:10.5px;" onclick="applyDubSpeed('${dc.id}', 1.0, true)">⚡ Joyiga sig'dirish (bepul)</button>` : ""}
+            </div>
+            <input type="range" min="0.80" max="1.45" step="0.05" value="${spVal}"
+                   oninput="document.getElementById('spValLbl').textContent=Number(this.value).toFixed(2)+'x'"
+                   onchange="applyDubSpeed('${dc.id}', Number(this.value), false)" />
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--fg-muted);">
+              <span>0.8x sekin</span><span id="spValLbl">${spVal.toFixed(2)}x</span><span>1.45x tez</span>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div>
+              <div class="field-lbl"><span>Boshlanish (s)</span></div>
+              <div style="display:flex;gap:3px;">
+                <button class="sm icon-only" onclick="nudgeDub('${dc.id}',-0.1)">-</button>
+                <input type="number" step="0.1" value="${dc.start}" onchange="updateDub('${dc.id}','start',Math.max(0,Number(this.value)))" />
+                <button class="sm icon-only" onclick="nudgeDub('${dc.id}',0.1)">+</button>
+              </div>
+            </div>
+            <div>
+              <div class="field-lbl"><span>Barqarorlik (${Math.round(stabVal*100)}%)</span></div>
+              <input type="range" min="0.25" max="0.75" step="0.03" value="${stabVal}" title="Yuqori bo'lsa ovoz o'zingiznikiga aniqroq o'xshaydi, past bo'lsa emotsiyaliroq" oninput="updateDub('${dc.id}','stability',Number(this.value),true)" onchange="renderInspector()" />
+            </div>
+          </div>
+          <div>
+            <div class="field-lbl"><span>Ovoz balandligi (${Math.round((dc.volume ?? 1)*100)}%)</span></div>
+            <input type="range" min="0" max="2" step="0.05" value="${dc.volume ?? 1}" oninput="updateDub('${dc.id}','volume',Number(this.value),true)" />
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="primary sm" style="flex:1;" onclick="generateSingleDub('${dc.id}', false)">🎙 Ovoz yaratish</button>
+            <button class="sm" onclick="generateSingleDub('${dc.id}', true)" title="Boshqa intonatsiya bilan qayta yaratish">🔄 Boshqa dubl</button>
+            <button class="sm destructive icon-only" onclick="deleteSelected()" title="O'chirish">🗑</button>
+          </div>
+        </div>
+      `;
+    }
+  } else if (SELECTED && SELECTED.type === "transition") {
+    const vcIdx = (PROJ.video_clips || []).findIndex(c => c.id === SELECTED.id);
+    const vc = PROJ.video_clips[vcIdx];
+    const prevVc = vcIdx > 0 ? PROJ.video_clips[vcIdx - 1] : null;
+    if (vc && prevVc) {
+      const tr = vc.transition || { type: "none", duration: 0.4 };
+      const curType = tr.type || "none";
+      const curDur = Number(tr.duration ?? 0.4);
+      const cats = [
+        ["all", "Barchasi"], ["trend", "🔥 Trend"], ["motion", "💨 Harakat"], ["cinema", "🎬 Kino"], ["dynamic", "⚡ Dinamik"]
+      ];
+      const catBar = cats.map(([cid, lbl]) =>
+        `<button class="sm ${TRANS_CAT === cid ? "primary" : ""}" style="padding:3px 7px;font-size:10.5px;" onclick="TRANS_CAT='${cid}';renderInspector();">${lbl}</button>`
+      ).join("");
+      const filtered = TRANS_CAT === "all" ? TRANSITIONS : TRANSITIONS.filter(t => t.id === "none" || t.cat === TRANS_CAT);
+      const tBtns = filtered.map(t =>
+        `<button class="emo-btn ${curType === t.id ? "active" : ""}" onclick="setTransition('${vc.id}','${t.id}',${curDur})">${t.emoji} ${t.label}</button>`
+      ).join("");
+      html += `
+        <div style="border:1px solid var(--border);border-radius:var(--radius);padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg-subtle);">
+          <div style="font-weight:700;font-size:12.5px;">✨ CapCut Perexodlar (30 xil)</div>
+          <div style="font-size:11px;color:var(--fg-muted);">${esc(prevVc.name)} <b>→</b> ${esc(vc.name)}</div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">${catBar}</div>
+          <div class="emo-grid" style="max-height:220px;overflow-y:auto;padding-right:2px;">${tBtns}</div>
+          <div>
+            <div class="field-lbl"><span>Perexod davomiyligi</span><span><b>${curDur.toFixed(2)}s</b></span></div>
+            <input type="range" min="0.15" max="1.2" step="0.05" value="${curDur}" oninput="setTransition('${vc.id}','${curType}',Number(this.value))" />
+          </div>
+          <div style="display:flex;gap:5px;">
+            <button class="accent sm" style="flex:1;" onclick="applyTransitionToAll('${curType}',${curDur})">✨ Hammaga qo'llash</button>
+            <button class="sm" onclick="applyRandomTransitions(${curDur})" title="Har bir kadr orasiga har xil kuchli CapCut perexod qo'yish">🎲 Avto-mix</button>
+          </div>
+        </div>
+      `;
+    }
+  } else if (SELECTED && SELECTED.type === "video") {
+    const vc = (PROJ.video_clips || []).find(c => c.id === SELECTED.id);
+    if (vc) {
+      html += `
+        <div style="border:1px solid var(--border);border-radius:var(--radius);padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg-subtle);">
+          <div style="font-weight:600;">🎞 ${esc(vc.name)}</div>
+          <div style="font-size:11.5px;color:var(--fg-muted);">Davomiylik: ${((vc.trim_end ?? vc.orig_duration) - (vc.trim_start || 0)).toFixed(2)}s (asl: ${vc.orig_duration.toFixed(2)}s)</div>
+          <div style="display:flex;gap:6px;">
+            <button class="sm" style="flex:1;" onclick="toggleVideoMute('${vc.id}')">${vc.muted ? "🔊 Ovozini yoqish" : "🔇 Ovozini o'chirish"}</button>
+            <button class="sm" onclick="splitAtPlayhead()">✂️ Bo'lish</button>
+            <button class="sm destructive icon-only" onclick="deleteSelected()">🗑</button>
+          </div>
+        </div>
+      `;
+    }
+  } else if (SELECTED && SELECTED.type === "music") {
+    const mc = (PROJ.music_clips || []).find(c => c.id === SELECTED.id);
+    if (mc) {
+      html += `
+        <div style="border:1px solid var(--border);border-radius:var(--radius);padding:10px;display:flex;flex-direction:column;gap:8px;background:var(--bg-subtle);">
+          <div style="font-weight:600;">${esc(mc.name)}</div>
+          <div style="font-size:11px;color:var(--fg-muted);line-height:1.4;">
+            Orasida shovqin bo'lsa: qizil chiziqni shovqin boshiga qo'yib <b>S</b> bosing, oxiriga qo'yib yana <b>S</b> bosing va o'rta bo'lakni <b>🗑 O'chiring</b>.
+          </div>
+          <div>
+            <div class="field-lbl"><span>Ovoz balandligi (${Math.round((mc.volume ?? 0.25)*100)}%)</span></div>
+            <input type="range" min="0" max="1.5" step="0.02" value="${mc.volume ?? 0.25}" oninput="updateMusic('${mc.id}','volume',Number(this.value))" />
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="sm" style="flex:1;" onclick="toggleMusicMute('${mc.id}')">${mc.muted ? "🔊 Yoqish" : "🔇 O'chirish"}</button>
+            <button class="sm" onclick="splitAtPlayhead()" title="Playhead turgan joydan 2 ga bo'lish (S)">✂️ Bo'lish (S)</button>
+            <button class="sm destructive icon-only" onclick="deleteSelected()" title="O'chirish">🗑</button>
+          </div>
+        </div>
+      `;
+    }
+  } else {
+    html += `<div style="font-size:12px;color:var(--fg-muted);padding:10px 4px;">Tahrirlash uchun pastdagi Timeline'dan istalgan dublyaj gapini, video kadrni yoki musiqani bosing.</div>`;
+  }
+
+  // Barcha gaplar ro'yxati (tez o'tish uchun)
+  if ((PROJ.dub_clips || []).length) {
+    html += `<div style="font-size:11px;font-weight:600;color:var(--fg-muted);margin-top:4px;">BARCHA GAPLAR (${PROJ.dub_clips.length})</div>`;
+    const cmap = Object.fromEntries((PROJ.characters || []).map(c => [c.id, c]));
+    for (const d of [...PROJ.dub_clips].sort((a,b) => a.start - b.start)) {
+      const ch = cmap[d.character_id] || { name: "?", color: "#52525b" };
+      const em = EMOTIONS[d.emotion_preset || "auto"]?.emoji || "🤖";
+      const isSel = (SELECTED && SELECTED.type === "dub" && SELECTED.id === d.id) || MULTI_SELECTED.has("dub:" + d.id);
+      html += `
+        <div onclick="selectClip('dub','${d.id}',true)" style="padding:6px 8px;border-radius:6px;border:1px solid ${isSel ? '#09090b' : 'var(--border)'};background:${isSel ? '#f4f4f5' : '#fff'};cursor:pointer;display:flex;gap:7px;align-items:flex-start;">
+          <span class="char-dot" style="background:${ch.color};margin-top:4px;"></span>
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:11px;color:var(--fg-muted);display:flex;justify-content:space-between;">
+              <span><b>${esc(ch.name)}</b> · ${fmtTime(d.start)}</span>
+              <span>${em} ${d.file ? "✓" : "…"}</span>
+            </div>
+            <div style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(d.text || "(bo'sh)")}</div>
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  body.innerHTML = html;
+}
+
+function updateChar(cid, key, val) {
+  const ch = PROJ.characters.find(c => c.id === cid);
+  if (!ch) return;
+  pushUndo();
+  ch[key] = val;
+  scheduleSave();
+  renderTimeline();
+}
+
+function updateCharVoice(cid, vid) {
+  const ch = PROJ.characters.find(c => c.id === cid);
+  const v = VOICES.find(x => x.voice_id === vid);
+  if (!ch || !v) return;
+  pushUndo();
+  ch.voice_id = v.voice_id;
+  ch.voice_name = v.name;
+  ch.stability = v.stability || 0.45;
+  scheduleSave();
+  renderInspector();
+}
+
+function removeChar(cid) {
+  if (PROJ.characters.length <= 1) return toast("Kamida 1 ta personaj qolishi kerak");
+  pushUndo();
+  PROJ.characters = PROJ.characters.filter(c => c.id !== cid);
+  scheduleSave();
+  renderAll();
+}
+
+function previewVoice(url) {
+  const sp = document.getElementById("samplePlayer");
+  sp.src = url;
+  sp.play().catch(() => toast("Namunani ijro qilib bo'lmadi", "err"));
+}
+
+function updateDub(id, key, val, silentRender = false) {
+  const d = PROJ.dub_clips.find(x => x.id === id);
+  if (!d) return;
+  d[key] = val;
+  scheduleSave();
+  if (silentRender) renderTimeline();
+  else renderAll();
+}
+
+function nudgeDub(id, delta) {
+  const d = PROJ.dub_clips.find(x => x.id === id);
+  if (!d) return;
+  pushUndo();
+  d.start = Math.max(0, Number((d.start + delta).toFixed(2)));
+  scheduleSave();
+  renderAll();
+}
+
+function setDubEmotion(id, preset) {
+  const d = PROJ.dub_clips.find(x => x.id === id);
+  if (!d) return;
+  pushUndo();
+  const em = EMOTIONS[preset] || EMOTIONS.calm;
+  d.emotion_preset = preset;
+  d.el_tags = em.el_tags;
+  d.stability = em.stability;
+  scheduleSave();
+  renderAll();
+}
+
+function setAllDubsCalm() {
+  if (!PROJ || !(PROJ.dub_clips || []).length) return toast("Hali dublyaj gaplari yo'q");
+  pushUndo();
+  const em = EMOTIONS.calm;
+  for (const d of PROJ.dub_clips) {
+    d.emotion_preset = "calm";
+    d.el_tags = em.el_tags;
+    d.stability = em.stability;
+  }
+  scheduleSave();
+  renderAll();
+  toast(`Barcha ${PROJ.dub_clips.length} ta gap '😌 Xotirjam (past)' qilib belgilandi!`, "ok");
+}
+
+async function applyDubSpeed(clipId, speed, fitToNext = false) {
+  const dc = (PROJ.dub_clips || []).find(x => x.id === clipId);
+  if (!dc) return;
+  if (!dc.file) {
+    dc.speed = speed;
+    scheduleSave();
+    renderInspector();
+    return;
+  }
+  await saveNow();
+  try {
+    const res = await fetch(`/api/editor/projects/${PROJ.id}/dub-speed`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clip_id: clipId, speed, fit_to_next: fitToNext }),
+    }).then(r => r.json());
+    if (res.ok) {
+      PROJ = res.project;
+      ACTIVE_AUDIOS.delete(clipId);
+      renderAll();
+      toast(`Tezlik: ${res.clip.speed}x (${res.clip.duration}s)`, "ok");
+      const sp = document.getElementById("samplePlayer");
+      sp.src = fileUrl(res.clip.file) + "?t=" + Date.now();
+      sp.play().catch(() => {});
+    } else toast(res.error || "Tezlik xatosi", "err");
+  } catch (e) { toast("Tezlik xatosi: " + e.message, "err"); }
+}
+
+function swapSpeakersFromHere(clipId) {
+  if (!PROJ || (PROJ.characters || []).length < 2) return;
+  const dc = (PROJ.dub_clips || []).find(x => x.id === clipId);
+  if (!dc) return;
+  const c1 = PROJ.characters[0].id;
+  const c2 = PROJ.characters[1].id;
+  pushUndo();
+  let count = 0;
+  for (const item of PROJ.dub_clips || []) {
+    if ((item.start || 0) >= (dc.start || 0) - 0.01) {
+      if (item.character_id === c1) { item.character_id = c2; item.file = ""; count++; }
+      else if (item.character_id === c2) { item.character_id = c1; item.file = ""; count++; }
+    }
+  }
+  scheduleSave();
+  renderAll();
+  toast(`${count} ta gapda 1-odam ↔ 2-odam almashtirildi! Endi "Hammasini ovozlashtirish" ni bosing.`, "ok");
+}
+
+function splitDubClip(clipId) {
+  const idx = (PROJ.dub_clips || []).findIndex(x => x.id === clipId);
+  if (idx < 0) return;
+  const dc = PROJ.dub_clips[idx];
+  const txt = (dc.text || "").trim();
+  if (txt.length < 4) return toast("Bo'lish uchun matn juda qisqa");
+
+  let splitAt = -1;
+  const ta = document.getElementById("dubTextArea");
+  if (ta && ta.selectionStart > 2 && ta.selectionStart < txt.length - 2) {
+    splitAt = ta.selectionStart;
+  } else {
+    // Oxirgi gapning boshini topamiz (masalan "... Yuz dollarga. | Ahmoqni boshqa joydan qidiring.")
+    const matches = [...txt.matchAll(/[.!?…]\s+/g)];
+    if (matches.length > 0) {
+      const last = matches[matches.length - 1];
+      splitAt = last.index + last[0].length;
+    } else {
+      splitAt = Math.floor(txt.length / 2);
+    }
+  }
+
+  const leftTxt = txt.slice(0, splitAt).trim();
+  const rightTxt = txt.slice(splitAt).trim();
+  if (!leftTxt || !rightTxt) return toast("Matnni bo'lib bo'lmadi — matn ichiga kursor qo'yib qayta bosing");
+
+  pushUndo();
+  const ratio = Math.max(0.25, Math.min(0.85, leftTxt.length / txt.length));
+  const totalD = Math.max(1.0, dc.duration || 2.0);
+  const leftD = Number((totalD * ratio).toFixed(2));
+  const rightD = Number(Math.max(0.5, totalD - leftD).toFixed(2));
+
+  // Ikkinchi bo'lakka avtomatik boshqa personajni qo'yamiz (tez tuzatish uchun!)
+  const otherChar = (PROJ.characters || []).find(c => c.id !== dc.character_id);
+  const rightId = "dc_" + Date.now().toString(36);
+
+  dc.text = leftTxt;
+  dc.tts_text = "";
+  dc.duration = leftD;
+  dc.target_duration = leftD;
+  dc.file = "";
+  dc.peaks = [];
+
+  const rightClip = {
+    id: rightId,
+    character_id: otherChar ? otherChar.id : dc.character_id,
+    start: Number((dc.start + leftD).toFixed(2)),
+    duration: rightD,
+    target_duration: rightD,
+    speed: 1.0,
+    orig_text: "",
+    text: rightTxt,
+    tts_text: "",
+    el_tags: dc.el_tags || "[serious]",
+    emotion_preset: dc.emotion_preset || "serious",
+    stability: dc.stability || 0.50,
+    volume: 1.0,
+    file: "",
+    peaks: [],
+  };
+  PROJ.dub_clips.splice(idx + 1, 0, rightClip);
+  SELECTED = { type: "dub", id: rightId };
+  scheduleSave();
+  renderAll();
+  toast("Gap 2 ta alohida klipga bo'lindi! Emotsiya va ovozni tekshirib yarating.", "ok");
+}
+
+function toggleVideoMute(id) {
+  const c = PROJ.video_clips.find(x => x.id === id);
+  if (!c) return;
+  pushUndo();
+  c.muted = !c.muted;
+  scheduleSave();
+  renderAll();
+  syncPreviewToPlayhead(false);
+}
+
+function updateMusic(id, key, val) {
+  const m = PROJ.music_clips.find(x => x.id === id);
+  if (!m) return;
+  m[key] = val;
+  scheduleSave();
+  renderInspector();
+  renderTimeline();
+}
+
+function toggleMusicMute(id) {
+  const m = (PROJ.music_clips || []).find(x => x.id === id);
+  if (!m) return;
+  pushUndo();
+  m.muted = !m.muted;
+  if (m.muted) {
+    const a = ACTIVE_AUDIOS.get(id);
+    if (a) a.pause();
+  }
+  scheduleSave();
+  renderAll();
+  syncPreviewToPlayhead(false);
+}
+
+function deleteMusicClip(id) {
+  pushUndo();
+  PROJ.music_clips = (PROJ.music_clips || []).filter(m => m.id !== id);
+  const a = ACTIVE_AUDIOS.get(id);
+  if (a) { a.pause(); ACTIVE_AUDIOS.delete(id); }
+  if (SELECTED && SELECTED.type === "music" && SELECTED.id === id) SELECTED = null;
+  scheduleSave();
+  renderAll();
+  syncPreviewToPlayhead(false);
+}
+
+function setTransition(clipId, type, duration) {
+  const vc = (PROJ.video_clips || []).find(c => c.id === clipId);
+  if (!vc) return;
+  pushUndo();
+  vc.transition = { type: type || "none", duration: Math.max(0.15, Math.min(1.2, Number(duration) || 0.4)) };
+  scheduleSave();
+  renderAll();
+  syncPreviewToPlayhead(false);
+}
+
+function applyTransitionToAll(type, duration) {
+  if (!PROJ || (PROJ.video_clips || []).length < 2) return toast("Kamida 2 ta kadr kerak");
+  pushUndo();
+  const d = Math.max(0.15, Math.min(1.2, Number(duration) || 0.4));
+  for (let i = 1; i < PROJ.video_clips.length; i++) {
+    PROJ.video_clips[i].transition = { type: type || "none", duration: d };
+  }
+  scheduleSave();
+  renderAll();
+  toast("Perexod barcha kadrlar orasiga qo'llandi!", "ok");
+}
+
+function applyRandomTransitions(duration) {
+  if (!PROJ || (PROJ.video_clips || []).length < 2) return toast("Kamida 2 ta kadr kerak");
+  const pool = ["hblur", "zoomin", "smoothleft", "smoothright", "fadewhite", "squeezeh", "hlwind", "radial", "pixelize"];
+  pushUndo();
+  const d = Math.max(0.15, Math.min(1.2, Number(duration) || 0.35));
+  for (let i = 1; i < PROJ.video_clips.length; i++) {
+    const pick = pool[(i - 1) % pool.length];
+    PROJ.video_clips[i].transition = { type: pick, duration: d };
+  }
+  scheduleSave();
+  renderAll();
+  toast("Har bir kadr orasiga kuchli CapCut perexodlar avtomatik qo'yildi!", "ok");
+}
+
+function selectClip(type, id, seek = false) {
+  SELECTED = { type, id };
+  ACTIVE_TAB = "dub";
+  document.getElementById("tabCast").classList.remove("active");
+  document.getElementById("tabDub").classList.add("active");
+  if (seek && type === "dub") {
+    const d = PROJ.dub_clips.find(x => x.id === id);
+    if (d) seekTo(d.start);
+  }
+  renderAll();
+}
+
+// ==================== TIMELINE RENDER & INTERACTION ====================
+function setZoom(v) {
+  PX_PER_SEC = Math.max(25, Math.min(180, v));
+  document.getElementById("zoomSlider").value = PX_PER_SEC;
+  renderTimeline();
+}
+
+function drawWaveform(canvas, peaks, color) {
+  if (!peaks || !peaks.length) return;
+  const w = canvas.width = Math.max(40, canvas.clientWidth || 120);
+  const h = canvas.height = Math.max(24, canvas.clientHeight || 48);
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = color;
+  const barW = w / peaks.length;
+  for (let i = 0; i < peaks.length; i++) {
+    const bh = Math.max(2, peaks[i] * (h - 6));
+    ctx.fillRect(i * barW, (h - bh) / 2, Math.max(1, barW - 1), bh);
+  }
+}
+
+function renderTimeline() {
+  if (!PROJ) return;
+  const dur = Math.max(20, totalDuration() + 8);
+  const widthPx = Math.ceil(dur * PX_PER_SEC);
+  const canvas = document.getElementById("tlCanvas");
+  canvas.style.width = widthPx + "px";
+
+  // Ruler
+  const ruler = document.getElementById("tlRuler");
+  const step = PX_PER_SEC >= 90 ? 1 : PX_PER_SEC >= 45 ? 2 : 5;
+  let rHtml = "";
+  for (let s = 0; s <= dur; s += step) {
+    rHtml += `<div class="tl-tick" style="left:${s * PX_PER_SEC}px;">${fmtTime(s).replace(/\.0$/, "")}</div>`;
+  }
+  ruler.innerHTML = rHtml;
+
+  // Track V1: Video (filmstrip kadrlar lentasi bilan)
+  const tv = document.getElementById("trackVideo");
+  const vranges = videoClipRanges();
+  tv.innerHTML = vranges.map(r => {
+    const c = r.clip;
+    const isSel = SELECTED && SELECTED.type === "video" && SELECTED.id === c.id;
+    const origD = Math.max(0.1, c.orig_duration || r.dur);
+    const ts = c.trim_start || 0;
+    const stripW = (origD / r.dur) * 100;
+    const stripLeft = -(ts / r.dur) * 100;
+    const stripImg = c.thumb_strip
+      ? `<img class="clip-filmstrip" src="${fileUrl(c.thumb_strip)}" style="width:${stripW.toFixed(2)}%;left:${stripLeft.toFixed(2)}%;" draggable="false" />`
+      : "";
+    return `
+      <div class="clip clip-video ${isSel ? "selected" : ""}"
+           style="left:${r.start * PX_PER_SEC}px;width:${Math.max(22, r.dur * PX_PER_SEC)}px;"
+           onmousedown="onClipMouseDown(event,'video','${c.id}')">
+        ${stripImg}
+        <div class="trim-handle trim-l" onmousedown="onTrimMouseDown(event,'video','${c.id}','l')"></div>
+        <div class="clip-top">
+          <span class="clip-top-txt">🎞 ${esc(c.name)}</span>
+        </div>
+        <div class="clip-sub">${r.dur.toFixed(1)}s</div>
+        <div class="trim-handle trim-r" onmousedown="onTrimMouseDown(event,'video','${c.id}','r')"></div>
+      </div>
+    `;
+  }).join("") + vranges.slice(1).map(r => {
+    const c = r.clip;
+    const tr = c.transition || { type: "none", duration: 0.4 };
+    const isAct = tr.type && tr.type !== "none";
+    const isSel = SELECTED && SELECTED.type === "transition" && SELECTED.id === c.id;
+    const meta = TRANSITIONS.find(x => x.id === tr.type) || TRANSITIONS[0];
+    return `
+      <button class="trans-pill ${isAct ? "active" : ""} ${isSel ? "selected" : ""}"
+              style="left:${r.start * PX_PER_SEC}px;"
+              title="O'tish effekti: ${meta.label}${isAct ? " (" + Number(tr.duration || 0.4).toFixed(1) + "s)" : ""}"
+              onmousedown="event.stopPropagation();"
+              onclick="event.stopPropagation();selectClip('transition','${c.id}',false);">
+        ${isAct ? `${meta.emoji} ${Number(tr.duration || 0.4).toFixed(1)}s` : "+"}
+      </button>
+    `;
+  }).join("");
+
+  // Track A1: Videoning asl ovozi (Premiere Pro kabi alohida audio trek + waveform!)
+  const ta = document.getElementById("trackOrigAudio");
+  ta.innerHTML = vranges.map(r => {
+    const c = r.clip;
+    if (c.has_audio === false) return "";
+    const isSel = SELECTED && SELECTED.type === "video" && SELECTED.id === c.id;
+    return `
+      <div class="clip clip-orig-audio ${c.muted ? "muted" : ""} ${isSel ? "selected" : ""}"
+           style="left:${r.start * PX_PER_SEC}px;width:${Math.max(22, r.dur * PX_PER_SEC)}px;"
+           onmousedown="onClipMouseDown(event,'video','${c.id}')">
+        <canvas class="clip-wf" id="wfa_${c.id}" style="opacity:${c.muted ? 0.2 : 0.55};"></canvas>
+        <div class="trim-handle trim-l" onmousedown="onTrimMouseDown(event,'video','${c.id}','l')"></div>
+        <div class="clip-top">
+          <span class="clip-top-txt">${c.muted ? "🔇 O'chirilgan" : "🔊 " + esc(c.name)}</span>
+          <button class="clip-mute-btn" onclick="event.stopPropagation();toggleVideoMute('${c.id}')" title="${c.muted ? "Ovozini yoqish" : "Ovozini o'chirish"}">${c.muted ? "🔇" : "🔊"}</button>
+        </div>
+        <div class="clip-sub">${r.dur.toFixed(1)}s · ${Math.round((c.volume ?? 1)*100)}%</div>
+        <div class="trim-handle trim-r" onmousedown="onTrimMouseDown(event,'video','${c.id}','r')"></div>
+      </div>
+    `;
+  }).join("");
+
+  // Track 2: Dubs
+  const td = document.getElementById("trackDub");
+  const cmap = Object.fromEntries((PROJ.characters || []).map(c => [c.id, c]));
+  td.innerHTML = (PROJ.dub_clips || []).map(d => {
+    const ch = cmap[d.character_id] || { name: "?", color: "#2563eb" };
+    const em = EMOTIONS[d.emotion_preset || "auto"]?.emoji || "🤖";
+    const isSel = (SELECTED && SELECTED.type === "dub" && SELECTED.id === d.id) || MULTI_SELECTED.has("dub:" + d.id);
+    const wPx = Math.max(30, (d.duration || 1.5) * PX_PER_SEC);
+    return `
+      <div class="clip clip-dub ${d.file ? "" : "pending"} ${isSel ? "selected" : ""}"
+           data-sel-key="dub:${d.id}"
+           style="left:${(d.start || 0) * PX_PER_SEC}px;width:${wPx}px;background:${ch.color};"
+           onmousedown="onClipMouseDown(event,'dub','${d.id}')">
+        <canvas class="clip-wf" id="wf_${d.id}"></canvas>
+        <div class="clip-top"><span class="clip-top-txt">${em} ${esc(ch.name)}</span></div>
+        <div class="clip-sub">${esc(d.text || "(matn yozing)")}</div>
+      </div>
+    `;
+  }).join("");
+
+  // Track A3: Ajratilgan Fon/SFX qatlamlari va Musiqa (har bir qatlam alohida qatorda!)
+  const tm = document.getElementById("trackMusic");
+  const mClips = PROJ.music_clips || [];
+  let maxLane = 0;
+  mClips.forEach((m, i) => {
+    const ln = Number.isInteger(m.lane) ? m.lane : 0;
+    if (ln > maxLane) maxLane = ln;
+  });
+  const laneH = 54;
+  const trackMH = Math.max(66, (maxLane + 1) * laneH + 10);
+  tm.style.height = trackMH + "px";
+  const lblM = document.getElementById("lblTrackMusic");
+  if (lblM) lblM.style.height = trackMH + "px";
+
+  tm.innerHTML = mClips.map(m => {
+    const durM = Math.max(0.2, (m.trim_end ?? m.orig_duration) - (m.trim_start || 0));
+    const isSel = (SELECTED && SELECTED.type === "music" && SELECTED.id === m.id) || MULTI_SELECTED.has("music:" + m.id);
+    const lane = Number.isInteger(m.lane) ? m.lane : 0;
+    const topPx = lane * laneH + 5;
+    const accent = m.color || "#059669";
+    return `
+      <div class="clip clip-music ${m.muted ? "muted" : ""} ${isSel ? "selected" : ""}"
+           data-sel-key="music:${m.id}"
+           style="left:${(m.start || 0) * PX_PER_SEC}px;width:${Math.max(36, durM * PX_PER_SEC)}px;top:${topPx}px;bottom:auto;height:${laneH - 8}px;border-color:${m.muted ? "#d4d4d8" : accent};"
+           onmousedown="onClipMouseDown(event,'music','${m.id}')">
+        <canvas class="clip-wf" id="wf_${m.id}" style="opacity:${m.muted ? 0.18 : 0.45};"></canvas>
+        <div class="trim-handle trim-l" onmousedown="onTrimMouseDown(event,'music','${m.id}','l')"></div>
+        <div class="clip-top">
+          <span class="clip-top-txt">${esc(m.name)}</span>
+          <span style="display:inline-flex;gap:3px;pointer-events:auto;">
+            <button class="clip-mute-btn" onclick="event.stopPropagation();toggleMusicMute('${m.id}')" title="${m.muted ? "Yoqish" : "O'chirish"}">${m.muted ? "🔇" : "🔊"}</button>
+            <button class="clip-mute-btn" onclick="event.stopPropagation();deleteMusicClip('${m.id}')" title="O'chirish" style="color:#b91c1c;">✕</button>
+          </span>
+        </div>
+        <div class="clip-sub">${durM.toFixed(1)}s · ${Math.round((m.volume ?? 0.25)*100)}%</div>
+        <div class="trim-handle trim-r" onmousedown="onTrimMouseDown(event,'music','${m.id}','r')"></div>
+      </div>
+    `;
+  }).join("");
+
+  // Draw waveforms
+  for (const r of vranges) {
+    const c = r.clip;
+    const cv = document.getElementById("wfa_" + c.id);
+    if (cv && c.audio_peaks && c.audio_peaks.length) {
+      const origD = Math.max(0.1, c.orig_duration || r.dur);
+      const i0 = Math.max(0, Math.floor(((c.trim_start || 0) / origD) * c.audio_peaks.length));
+      const i1 = Math.min(c.audio_peaks.length, Math.ceil(((c.trim_end ?? origD) / origD) * c.audio_peaks.length));
+      const sliced = c.audio_peaks.slice(i0, Math.max(i0 + 1, i1));
+      drawWaveform(cv, sliced, c.muted ? "#9ca3af" : "#0284c7");
+    }
+  }
+  for (const d of PROJ.dub_clips || []) {
+    const cv = document.getElementById("wf_" + d.id);
+    if (cv && d.peaks && d.peaks.length) drawWaveform(cv, d.peaks, "#ffffff");
+  }
+  for (const m of PROJ.music_clips || []) {
+    const cv = document.getElementById("wf_" + m.id);
+    if (cv && m.peaks && m.peaks.length) {
+      const origD = Math.max(0.1, m.orig_duration || 1);
+      const i0 = Math.max(0, Math.floor(((m.trim_start || 0) / origD) * m.peaks.length));
+      const i1 = Math.min(m.peaks.length, Math.ceil(((m.trim_end ?? origD) / origD) * m.peaks.length));
+      drawWaveform(cv, m.peaks.slice(i0, Math.max(i0 + 1, i1)), m.muted ? "#9ca3af" : (m.color || "#059669"));
+    }
+  }
+
+  updatePlayheadUI();
+  updateMultiSelBar();
+}
+
+function updatePlayheadUI() {
+  document.getElementById("tlPlayhead").style.left = (PLAYHEAD * PX_PER_SEC) + "px";
+}
+
+function updateTimecode() {
+  document.getElementById("timecode").innerHTML = `${fmtTime(PLAYHEAD)} <span>/ ${fmtTime(totalDuration())}</span>`;
+}
+
+function setupTimelineInteractions() {
+  const ruler = document.getElementById("tlRuler");
+  const scroll = document.getElementById("tlScroll");
+
+  const seekFromEvent = (e) => {
+    const rect = ruler.getBoundingClientRect();
+    const x = Math.max(0, e.clientX - rect.left);
+    seekTo(x / PX_PER_SEC);
+  };
+
+  ruler.addEventListener("mousedown", e => {
+    seekFromEvent(e);
+    const onMove = ev => seekFromEvent(ev);
+    const onUp = () => { window.removeEventListener("mousemove", onMove); window.removeEventListener("mouseup", onUp); };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+  });
+
+  // Pinch / Cmd+Scroll Zoom
+  scroll.addEventListener("wheel", e => {
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      setZoom(PX_PER_SEC * (e.deltaY < 0 ? 1.12 : 0.89));
+    }
+  }, { passive: false });
+
+  // Adobe Premiere Pro uslubidagi sichqoncha bilan tortib belgilash (Marquee Selection)
+  const tlCanvas = document.getElementById("tlCanvas");
+  const mBox = document.getElementById("marqueeBox");
+  if (tlCanvas && mBox) {
+    tlCanvas.addEventListener("mousedown", e => {
+      if (e.button !== 0) return;
+      // Faqat treklarning bo'sh joyidan boshlansin (klip, ruler yoki tugma ustidan emas)
+      if (e.target.closest(".clip, .tl-ruler, .trans-pill, button")) return;
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const baseSet = e.shiftKey ? new Set(MULTI_SELECTED) : new Set();
+      let dragging = false;
+
+      const onMove = ev => {
+        const dx = ev.clientX - startX;
+        const dy = ev.clientY - startY;
+        if (!dragging && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) {
+          dragging = true;
+          mBox.style.display = "block";
+        }
+        if (!dragging) return;
+
+        // Chetga yaqinlashganda timeline'ni avtomatik surish
+        const scRect = scroll.getBoundingClientRect();
+        if (ev.clientX > scRect.right - 28) scroll.scrollLeft += 14;
+        else if (ev.clientX < scRect.left + 28) scroll.scrollLeft = Math.max(0, scroll.scrollLeft - 14);
+
+        const x1 = Math.min(startX, ev.clientX);
+        const y1 = Math.min(startY, ev.clientY);
+        const x2 = Math.max(startX, ev.clientX);
+        const y2 = Math.max(startY, ev.clientY);
+        mBox.style.left = x1 + "px";
+        mBox.style.top = y1 + "px";
+        mBox.style.width = (x2 - x1) + "px";
+        mBox.style.height = (y2 - y1) + "px";
+
+        const nextSet = new Set(baseSet);
+        const nodes = tlCanvas.querySelectorAll("[data-sel-key]");
+        nodes.forEach(node => {
+          const r = node.getBoundingClientRect();
+          const hit = !(r.right < x1 || r.left > x2 || r.bottom < y1 || r.top > y2);
+          const k = node.getAttribute("data-sel-key");
+          if (hit) nextSet.add(k);
+          node.classList.toggle("selected", nextSet.has(k));
+        });
+        MULTI_SELECTED = nextSet;
+        updateMultiSelBar();
+      };
+
+      const onUp = () => {
+        window.removeEventListener("mousemove", onMove);
+        window.removeEventListener("mouseup", onUp);
+        mBox.style.display = "none";
+        if (!dragging) {
+          if (!e.shiftKey && MULTI_SELECTED.size > 0) clearMultiSelect();
+          return;
+        }
+        if (MULTI_SELECTED.size === 1) {
+          const only = [...MULTI_SELECTED][0];
+          const [t, cid] = only.split(":");
+          SELECTED = { type: t, id: cid };
+        }
+        updateMultiSelBar();
+        renderInspector();
+      };
+
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onUp);
+    });
+  }
+
+  // Keyboard shortcuts
+  window.addEventListener("keydown", e => {
+    const tag = (e.target.tagName || "").toLowerCase();
+    const inInput = tag === "input" || tag === "textarea" || tag === "select";
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+      if (!inInput) { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+      return;
+    }
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "a") {
+      if (!inInput) { e.preventDefault(); selectAllAudio(); }
+      return;
+    }
+    if (inInput) return;
+    if (e.key === "Escape" && MULTI_SELECTED.size > 0) { e.preventDefault(); clearMultiSelect(); return; }
+    if (e.code === "Space") { e.preventDefault(); togglePlay(); }
+    if (e.key.toLowerCase() === "s") { e.preventDefault(); splitAtPlayhead(); }
+    if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); deleteSelected(); }
+    if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && MULTI_SELECTED.size > 0) {
+      e.preventDefault();
+      const step = e.shiftKey ? 0.5 : 0.1;
+      nudgeMultiSelected(e.key === "ArrowRight" ? step : -step);
+    }
+  });
+}
+
+function onClipMouseDown(e, type, id) {
+  if (e.target.classList.contains("trim-handle") || e.target.classList.contains("clip-mute-btn")) return;
+  e.stopPropagation();
+  if (type === "video") {
+    MULTI_SELECTED.clear();
+    selectClip(type, id, false);
+    return; // Video kadrlar ketma-ket turadi (◀ / ▶ bilan suriladi)
+  }
+
+  const key = `${type}:${id}`;
+  if (e.shiftKey) {
+    // Shift+Click: guruhga qo'shish yoki chiqarish
+    if (MULTI_SELECTED.size === 0 && SELECTED && (SELECTED.type === "dub" || SELECTED.type === "music")) {
+      MULTI_SELECTED.add(`${SELECTED.type}:${SELECTED.id}`);
+    }
+    if (MULTI_SELECTED.has(key)) MULTI_SELECTED.delete(key);
+    else MULTI_SELECTED.add(key);
+    SELECTED = { type, id };
+    renderAll();
+    return;
+  }
+
+  // Agar bosilgan klip allaqachon guruh ichida bo'lsa — guruhni saqlab hammasini birga suramiz!
+  const isGroupDrag = MULTI_SELECTED.has(key) && MULTI_SELECTED.size > 1;
+  if (!isGroupDrag) {
+    MULTI_SELECTED.clear();
+    selectClip(type, id, false);
+  } else {
+    SELECTED = { type, id };
+    renderInspector();
+  }
+
+  const list = type === "dub" ? PROJ.dub_clips : PROJ.music_clips;
+  const item = list.find(x => x.id === id);
+  if (!item) return;
+
+  const dragItems = isGroupDrag ? getMultiSelectedItems() : [item];
+  const origStarts = dragItems.map(x => x.start || 0);
+  const minOrigStart = Math.min(...origStarts);
+  const startX = e.clientX;
+  let moved = false;
+
+  const onMove = ev => {
+    const dx = ev.clientX - startX;
+    if (!moved && Math.abs(dx) > 3) { pushUndo(); moved = true; }
+    if (!moved) return;
+    const deltaSec = Math.max(-minOrigStart, dx / PX_PER_SEC);
+    for (let i = 0; i < dragItems.length; i++) {
+      dragItems[i].start = Math.max(0, Number((origStarts[i] + deltaSec).toFixed(2)));
+    }
+    renderTimeline();
+  };
+  const onUp = () => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    if (moved) { scheduleSave(); renderInspector(); }
+  };
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+}
+
+function onTrimMouseDown(e, type, id, side) {
+  e.stopPropagation();
+  selectClip(type, id, false);
+  const list = type === "video" ? PROJ.video_clips : PROJ.music_clips;
+  const item = list.find(x => x.id === id);
+  if (!item) return;
+  const startX = e.clientX;
+  const origTs = item.trim_start || 0;
+  const origTe = item.trim_end ?? item.orig_duration;
+  const origStart = item.start || 0;
+  let pushed = false;
+
+  const onMove = ev => {
+    const dt = (ev.clientX - startX) / PX_PER_SEC;
+    if (!pushed && Math.abs(ev.clientX - startX) > 2) { pushUndo(); pushed = true; }
+    if (side === "l") {
+      const nextTs = Math.max(0, Math.min(origTe - 0.25, origTs + dt));
+      item.trim_start = Number(nextTs.toFixed(2));
+      if (type === "music") item.start = Math.max(0, Number((origStart + (nextTs - origTs)).toFixed(2)));
+    } else {
+      const nextTe = Math.max(origTs + 0.25, Math.min(item.orig_duration, origTe + dt));
+      item.trim_end = Number(nextTe.toFixed(2));
+    }
+    renderTimeline();
+  };
+  const onUp = () => {
+    window.removeEventListener("mousemove", onMove);
+    window.removeEventListener("mouseup", onUp);
+    if (pushed) { scheduleSave(); renderInspector(); syncPreviewToPlayhead(true); }
+  };
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("mouseup", onUp);
+}
+
+// ==================== SYNCHRONIZED LIVE PLAYBACK ====================
+function seekTo(sec) {
+  PLAYHEAD = Math.max(0, Math.min(totalDuration() || 0, sec));
+  updatePlayheadUI();
+  updateTimecode();
+  syncPreviewToPlayhead(true);
+}
+
+function togglePlay() {
+  if (IS_PLAYING) pausePlay();
+  else startPlay();
+}
+
+function startPlay() {
+  if (!PROJ || totalDuration() <= 0) return;
+  if (PLAYHEAD >= totalDuration() - 0.05) PLAYHEAD = 0;
+  IS_PLAYING = true;
+  document.getElementById("btnPlay").textContent = "⏸ Pause";
+  LAST_TICK = performance.now();
+  syncPreviewToPlayhead(true);
+  RAF_ID = requestAnimationFrame(tickPlay);
+}
+
+function pausePlay() {
+  IS_PLAYING = false;
+  cancelAnimationFrame(RAF_ID);
+  document.getElementById("btnPlay").textContent = "▶ Play";
+  const vid = document.getElementById("previewVideo");
+  vid.pause();
+  for (const a of ACTIVE_AUDIOS.values()) { a.pause(); }
+}
+
+function tickPlay(now) {
+  if (!IS_PLAYING) return;
+  const dt = Math.min(0.1, (now - LAST_TICK) / 1000);
+  LAST_TICK = now;
+  PLAYHEAD += dt;
+  const tot = totalDuration();
+  if (PLAYHEAD >= tot) {
+    PLAYHEAD = tot;
+    pausePlay();
+    updatePlayheadUI();
+    updateTimecode();
+    return;
+  }
+  updatePlayheadUI();
+  updateTimecode();
+  syncPreviewToPlayhead(false);
+  RAF_ID = requestAnimationFrame(tickPlay);
+}
+
+function syncPreviewToPlayhead(forceSeek) {
+  if (!PROJ) return;
+  const vid = document.getElementById("previewVideo");
+  const ranges = videoClipRanges();
+  const hit = ranges.find(r => PLAYHEAD >= r.start && PLAYHEAD < r.end) || ranges[ranges.length - 1];
+
+  if (hit) {
+    const srcUrl = fileUrl(hit.clip.file);
+    const targetT = (hit.clip.trim_start || 0) + Math.max(0, PLAYHEAD - hit.start);
+    const isMuted = !!hit.clip.muted;
+    const vVol = isMuted ? 0 : Math.max(0, Math.min(1, hit.clip.volume ?? 1));
+    vid.muted = isMuted;
+    vid.volume = vVol;
+    if (CUR_VID_FILE !== srcUrl) {
+      CUR_VID_FILE = srcUrl;
+      vid.src = srcUrl;
+      vid.onloadedmetadata = () => {
+        vid.muted = isMuted;
+        vid.volume = vVol;
+        vid.currentTime = targetT;
+        if (IS_PLAYING) vid.play().catch(() => {});
+      };
+    } else if (forceSeek || Math.abs(vid.currentTime - targetT) > 0.35) {
+      if (vid.readyState >= 1) vid.currentTime = targetT;
+      if (IS_PLAYING && vid.paused) vid.play().catch(() => {});
+    } else if (IS_PLAYING && vid.paused) {
+      vid.play().catch(() => {});
+    }
+  }
+
+  // Jonli CapCut perexod preview'si (blur, zoom, flash, squeeze, whip, circle, radial, glitch...)
+  const flashEl = document.getElementById("stageFlash");
+  let vOpacity = 1;
+  let vTransform = "none";
+  let vFilter = "none";
+  let vClip = "none";
+  let flashOp = 0;
+  for (let i = 1; i < ranges.length; i++) {
+    const tr = ranges[i].clip.transition || {};
+    if (!tr.type || tr.type === "none") continue;
+    const half = Math.max(0.08, (Number(tr.duration) || 0.4) / 2);
+    const dist = PLAYHEAD - ranges[i].start; // -half .. +half
+    if (Math.abs(dist) <= half) {
+      const p = 1 - Math.abs(dist) / half; // 0 (chetda) -> 1 (kesishish nuqtasida)
+      const t = tr.type;
+      if (t === "fade" || t === "dissolve" || t === "fadeblack") {
+        vOpacity = Math.max(0.05, 1 - p * 0.92);
+      } else if (t === "fadewhite") {
+        flashOp = p * 0.95;
+      } else if (t === "hblur") {
+        vFilter = `blur(${(p * 16).toFixed(1)}px) brightness(${(1 + p * 0.15).toFixed(2)})`;
+        vOpacity = 1 - p * 0.25;
+      } else if (t === "pixelize") {
+        vFilter = `contrast(${(1 + p * 1.4).toFixed(2)}) saturate(${(1 + p * 1.2).toFixed(2)}) blur(${(p * 4).toFixed(1)}px)`;
+        vTransform = `scale(${(1 + p * 0.06).toFixed(3)})`;
+      } else if (t === "squeezeh") {
+        vTransform = `scaleX(${Math.max(0.18, 1 - p * 0.82).toFixed(3)})`;
+        vFilter = `blur(${(p * 5).toFixed(1)}px)`;
+      } else if (t === "squeezev") {
+        vTransform = `scaleY(${Math.max(0.18, 1 - p * 0.82).toFixed(3)})`;
+        vFilter = `blur(${(p * 5).toFixed(1)}px)`;
+      } else if (t === "radial") {
+        vTransform = `rotate(${(dist < 0 ? p * 14 : -p * 14).toFixed(1)}deg) scale(${(1 + p * 0.12).toFixed(3)})`;
+        vFilter = `blur(${(p * 4).toFixed(1)}px)`;
+      } else if (t === "circleopen" || t === "circleclose") {
+        const rad = Math.max(8, (1 - p) * 75);
+        vClip = `circle(${rad.toFixed(1)}% at 50% 50%)`;
+      } else if (t === "horzopen" || t === "horzclose") {
+        const ins = (p * 46).toFixed(1);
+        vClip = `inset(${ins}% 0 ${ins}% 0)`;
+      } else if (t === "vertopen" || t === "vertclose") {
+        const ins = (p * 46).toFixed(1);
+        vClip = `inset(0 ${ins}% 0 ${ins}%)`;
+      } else if (t === "smoothleft" || t === "slideleft" || t === "wipeleft" || t === "coverleft" || t === "hlwind" || t === "hlslice") {
+        vTransform = `translateX(${(dist < 0 ? -p * 18 : p * 18).toFixed(1)}%)`;
+        vFilter = `blur(${(p * 7).toFixed(1)}px)`;
+      } else if (t === "smoothright" || t === "slideright" || t === "wiperight" || t === "coverright" || t === "hrwind") {
+        vTransform = `translateX(${(dist < 0 ? p * 18 : -p * 18).toFixed(1)}%)`;
+        vFilter = `blur(${(p * 7).toFixed(1)}px)`;
+      } else if (t === "smoothup" || t === "slideup" || t === "vuslice") {
+        vTransform = `translateY(${(dist < 0 ? -p * 18 : p * 18).toFixed(1)}%)`;
+        vFilter = `blur(${(p * 7).toFixed(1)}px)`;
+      } else if (t === "smoothdown" || t === "slidedown") {
+        vTransform = `translateY(${(dist < 0 ? p * 18 : -p * 18).toFixed(1)}%)`;
+        vFilter = `blur(${(p * 7).toFixed(1)}px)`;
+      } else if (t === "zoomin" || t === "diagtl") {
+        vTransform = `scale(${(1 + p * 0.22).toFixed(3)})`;
+        vFilter = `blur(${(p * 5).toFixed(1)}px)`;
+      }
+      break;
+    }
+  }
+  vid.style.opacity = String(vOpacity);
+  vid.style.transform = vTransform;
+  vid.style.filter = vFilter;
+  vid.style.clipPath = vClip;
+  if (flashEl) flashEl.style.opacity = String(flashOp);
+
+  // Active subtitle overlay
+  const subEl = document.getElementById("subOverlay");
+  const activeDub = (PROJ.dub_clips || []).find(d => PLAYHEAD >= d.start && PLAYHEAD <= d.start + (d.duration || 1.5));
+  if (activeDub && activeDub.text) {
+    subEl.textContent = activeDub.text;
+    subEl.style.display = "block";
+  } else {
+    subEl.style.display = "none";
+  }
+
+  // Sync Dub + Music audio elements
+  const wanted = [];
+  for (const d of PROJ.dub_clips || []) {
+    if (!d.file) continue;
+    const end = d.start + (d.duration || 1.5);
+    if (PLAYHEAD >= d.start && PLAYHEAD < end) {
+      wanted.push({ id: d.id, url: `${fileUrl(d.file)}?v=${d.duration}_${d.speed || 1}`, offset: PLAYHEAD - d.start, vol: Math.min(1, d.volume ?? 1) });
+    }
+  }
+  for (const m of PROJ.music_clips || []) {
+    if (!m.file || m.muted) continue;
+    const dur = Math.max(0.1, (m.trim_end ?? m.orig_duration) - (m.trim_start || 0));
+    if (PLAYHEAD >= m.start && PLAYHEAD < m.start + dur) {
+      wanted.push({ id: m.id, url: fileUrl(m.file), offset: (m.trim_start || 0) + (PLAYHEAD - m.start), vol: Math.min(1, m.volume ?? 0.25) });
+    }
+  }
+
+  const wantedIds = new Set(wanted.map(w => w.id));
+  for (const [id, a] of ACTIVE_AUDIOS.entries()) {
+    if (!wantedIds.has(id)) a.pause();
+  }
+  if (!IS_PLAYING) return;
+
+  for (const w of wanted) {
+    let a = ACTIVE_AUDIOS.get(w.id);
+    if (!a) {
+      a = new Audio(w.url);
+      ACTIVE_AUDIOS.set(w.id, a);
+    }
+    a.volume = w.vol;
+    if (a.paused) {
+      a.currentTime = w.offset;
+      a.play().catch(() => {});
+    } else if (forceSeek || Math.abs(a.currentTime - w.offset) > 0.35) {
+      a.currentTime = w.offset;
+    }
+  }
+}
+
+init();
+</script>
+</body>
+</html>

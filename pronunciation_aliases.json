@@ -36,6 +36,8 @@
     { "match": "bir-biriga", "replace": "bir biriga", "note": "Chiziqcha pauzasiz ravon o'qilishi" },
     { "match": "o'z-o'zidan", "replace": "o'z o'zidan", "note": "Chiziqcha pauzasiz ravon o'qilishi" },
     { "match": "asta-sekin", "replace": "asta sekin", "note": "Chiziqcha pauzasiz ravon o'qilishi" },
-    { "match": "tez-tez", "replace": "tez tez", "note": "Chiziqcha pauzasiz ravon o'qilishi" }
+    { "match": "tez-tez", "replace": "tez tez", "note": "Chiziqcha pauzasiz ravon o'qilishi" },
+    { "match": "Aldamasang", "replace": "Aaldamasang", "note": "Boshidagi A tovushi O ga aylanib ketmasligi uchun" },
+    { "match": "aldamasang", "replace": "aaldamasang", "note": "Boshidagi A tovushi O ga aylanib ketmasligi uchun" }
   ]
 }

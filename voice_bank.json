@@ -1,95 +1,118 @@
 {
-  "_izoh": "O'zbekcha kino dublyaj ovoz arxetiplari bazasi. 18 soniyadan kam gapiradigan yoki ikkinchi darajali personajlar yomon sifatda klonlanmaydi — ularning ovoz chastotasi (Hz) va tembriga qarab shu bazadagi eng mos ovoz avtomatik tanlanadi. O'zbekcha MP3 namunalarni voice_bank_samples/<arxetip>.mp3 ga tashlab, tools/auto_cast.py --build-bank ni ishga tushiring.",
+  "_izoh": "Faqat 48 kHz Studiya ovozlari (6 ta) + UzBank_male_deep (79 Hz) faol. Eski 3 ta ovoz pastdagi _archived bo'limida saqlangan — xohlagan payt 1 soniyada qaytarish mumkin.",
   "min_clone_sec": 18.0,
   "archetypes": {
     "male_bass": {
-      "label": "Qalin bass erkak (sherif / qariya / boss)",
+      "label": "Qalin bass erkak — Studiya (sherif / boss / bosh qahramon)",
       "gender": "male",
       "f0_range_hz": [
         65,
         118
       ],
-      "voice_id": "DGIdFZZO3tyncanG9Jxs",
+      "voice_id": "M0kunWcOnBzQqtBp3idy",
       "voice_name": "UzBank_male_bass",
-      "stability": 0.45,
+      "stability": 0.46,
       "el_hints": [
         "deep",
         "bass",
         "raspy",
-        "old",
-        "gruff",
         "authoritative",
-        "baritone"
+        "baritone",
+        "male"
       ],
-      "sample_file": "voice_bank_samples/male_bass_user.mp3",
-      "alt_voice_id": "8lvb1biV3lLKhhpulQic",
-      "alt_voice_name": "UzBank_mentor_bass"
+      "sample_file": "voice_bank_samples/studio_user_bass.mp3",
+      "alt_voice_id": "5Xe2KtmCBgJ1wLkaQIzE",
+      "alt_voice_name": "UzBank_male_deep"
+    },
+    "male_deep": {
+      "label": "Ultra-qalin bass erkak (yovuz / qariya / og'ir drama, 79Hz)",
+      "gender": "male",
+      "f0_range_hz": [
+        55,
+        92
+      ],
+      "voice_id": "5Xe2KtmCBgJ1wLkaQIzE",
+      "voice_name": "UzBank_male_deep",
+      "stability": 0.48,
+      "el_hints": [
+        "ultra deep",
+        "bass",
+        "villain",
+        "elder",
+        "dramatic",
+        "raspy",
+        "male"
+      ],
+      "sample_file": "voice_bank_samples/male_deep.mp3"
     },
     "male_mid": {
-      "label": "O'rta bariton erkak (bosh qahramon)",
+      "label": "O'rta bariton erkak — Studiya (bosh qahramon)",
       "gender": "male",
       "f0_range_hz": [
         118,
-        155
+        165
       ],
-      "voice_id": "tqWdWzlMc0DI8KkIRwXw",
-      "voice_name": "UzBank_male_mid",
+      "voice_id": "ViORF5JjXxAoC9DDiOqb",
+      "voice_name": "UzBank_user_mid",
       "stability": 0.46,
       "el_hints": [
-        "middle aged",
-        "calm",
-        "narrative",
+        "hero",
         "confident",
-        "american",
+        "baritone",
+        "expressive",
         "male"
       ],
-      "sample_file": "voice_bank_samples/male_mid.mp3"
+      "sample_file": "voice_bank_samples/studio_user_mid.mp3",
+      "alt_voice_id": "M0kunWcOnBzQqtBp3idy",
+      "alt_voice_name": "UzBank_male_bass"
     },
     "male_young": {
-      "label": "Yosh yigit / ingichka erkak",
+      "label": "Yosh yigit — Studiya (bariton / o'spirin)",
       "gender": "male",
       "f0_range_hz": [
         155,
-        195
+        210
       ],
-      "voice_id": "7C8MUqRw2hMi5UCZzeuo",
-      "voice_name": "UzBank_male_young",
+      "voice_id": "ViORF5JjXxAoC9DDiOqb",
+      "voice_name": "UzBank_user_mid",
       "stability": 0.48,
       "el_hints": [
         "young",
         "energetic",
-        "male",
-        "casual"
+        "male"
       ],
-      "sample_file": "voice_bank_samples/male_young.mp3"
+      "sample_file": "voice_bank_samples/studio_user_mid.mp3",
+      "alt_voice_id": "M0kunWcOnBzQqtBp3idy",
+      "alt_voice_name": "UzBank_male_bass"
     },
     "female_mid": {
-      "label": "Ayol (o'rta tembr / qahramon)",
+      "label": "Ayol — Studiya #1 (bosh qahramon)",
       "gender": "female",
       "f0_range_hz": [
         185,
         255
       ],
-      "voice_id": "UZt6gdFiCitfO9Yc4JV4",
-      "voice_name": "UzBank_female_mid",
+      "voice_id": "HFR5wbmYTYP6fhDb1BHG",
+      "voice_name": "UzBank_female_studio",
       "stability": 0.48,
       "el_hints": [
         "female",
         "woman",
-        "middle aged",
-        "confident",
-        "calm"
+        "expressive",
+        "emotional"
       ],
-      "sample_file": "voice_bank_samples/female_mid.mp3"
+      "sample_file": "voice_bank_samples/studio_female_1.mp3",
+      "alt_voice_id": "oyok9vPOzSqmPaxjxGyJ",
+      "alt_voice_name": "UzBank_female_young"
     },
     "female_young": {
-      "label": "Yosh qiz (ingichka / yorqin)",
+      "label": "Yosh qiz — Studiya #2 (yorqin / o'spirin qiz)",
       "gender": "female",
       "f0_range_hz": [
         240,
         320
       ],
-      "voice_id": "IeqWzC2qemOSWFTWAUoH",
+      "voice_id": "oyok9vPOzSqmPaxjxGyJ",
       "voice_name": "UzBank_female_young",
       "stability": 0.48,
       "el_hints": [
@@ -99,26 +122,64 @@
         "bright",
         "expressive"
       ],
-      "sample_file": "voice_bank_samples/_clean/female_young_stage3_clean.wav"
+      "sample_file": "voice_bank_samples/studio_female_2.mp3",
+      "alt_voice_id": "HFR5wbmYTYP6fhDb1BHG",
+      "alt_voice_name": "UzBank_female_studio"
     },
-    "child": {
-      "label": "Yosh bola (6–12 yosh)",
+    "boy": {
+      "label": "O'spirin o'g'il bola — Studiya (11-13 yosh)",
       "gender": "child",
       "f0_range_hz": [
-        245,
+        250,
+        350
+      ],
+      "voice_id": "AMKrU1YepdLlJbUNFHuU",
+      "voice_name": "UzBank_boy",
+      "stability": 0.5,
+      "el_hints": [
+        "boy",
+        "teen",
+        "kid",
+        "energetic"
+      ],
+      "sample_file": "voice_bank_samples/studio_boy.mp3"
+    },
+    "child": {
+      "label": "Kichkina bola — Studiya (7-9 yosh)",
+      "gender": "child",
+      "f0_range_hz": [
+        270,
         420
       ],
-      "voice_id": "de8rf2hHJ8A5ML2tCV4O",
+      "voice_id": "vTQcojNbWEiZJvLLN1ye",
       "voice_name": "UzBank_child",
       "stability": 0.5,
       "el_hints": [
         "child",
         "kid",
-        "boy",
         "young",
         "youthful"
       ],
-      "sample_file": "voice_bank_samples/_clean/child_stage3_clean.wav"
+      "sample_file": "voice_bank_samples/studio_child.mp3",
+      "alt_voice_id": "AMKrU1YepdLlJbUNFHuU",
+      "alt_voice_name": "UzBank_boy"
+    }
+  },
+  "_archived": {
+    "male_mid_telegram": {
+      "voice_id": "tqWdWzlMc0DI8KkIRwXw",
+      "voice_name": "UzBank_male_mid",
+      "sample_file": "voice_bank_samples/male_mid.mp3"
+    },
+    "male_young_macbook": {
+      "voice_id": "N2QN0NziPvmOREyKdaN6",
+      "voice_name": "UzBank_male_young",
+      "sample_file": "voice_bank_samples/male_young.mp3"
+    },
+    "female_mid_macbook": {
+      "voice_id": "c8mXbbxTpkkS1FZLf3Lo",
+      "voice_name": "UzBank_female_mid",
+      "sample_file": "voice_bank_samples/female_mid.mp3"
     }
   }
 }
