@@ -43,7 +43,15 @@ import numpy as np
 import soundfile as sf
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT/"tools"),str(ROOT)]
+import pipeline_state as ps
+if ps.is_offline_mode():
+    ps.activate_offline()
 BANK_PATH = ROOT / "voice_bank.json"
+_base = ROOT.parent / "anime-dub"
+CAMPPLUS_ONNX = (ROOT if (ROOT/"models/CosyVoice2-0.5B/campplus.onnx").is_file() else _base) / "models/CosyVoice2-0.5B/campplus.onnx"
+COSY_PY = Path(os.environ.get("DUB_ENVS", (ROOT if (ROOT/"envs/cosyvoice/bin/python").is_file() else _base)/"envs")) / "cosyvoice/bin/python"
+SPK_EMBED_SCRIPT = ROOT / "engines/spk_embed.py"
 FFMPEG_BIN = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
 for _p in ("/opt/homebrew/bin", "/usr/local/bin"):
     if _p not in os.environ.get("PATH", ""):
@@ -60,6 +68,163 @@ ARCHETYPE_LABELS = {
     "child": "Yosh bola",
 }
 VALID_ARCHETYPES = tuple(ARCHETYPE_LABELS.keys())
+
+# Nafaqaga chiqarilgan (retired) ovozlar: yangi kasting, fallback, UI va yangi TTS sintezidan qat'iy chiqariladi.
+# Tarixiy loyihalarda oflayn tinglash/remiks saqlanadi; mahalliy namuna va ElevenLabs kutubxonasi o'chirilmaydi.
+# DIQQAT: Faqat UzBank_female_young (oyok9vPOzSqmPaxjxGyJ / studio_female_2.mp3), UzBank_dub_female_young_1 EMAS!
+RETIRED_VOICE_IDS: frozenset[str] = frozenset({"oyok9vPOzSqmPaxjxGyJ"})
+RETIRED_VOICE_NAMES: frozenset[str] = frozenset({"uzbank_female_young"})
+RETIRED_SAMPLE_BASENAMES: frozenset[str] = frozenset({"studio_female_2.mp3"})
+
+DEFAULT_ARCHETYPE_AGE_BAND: dict[str, str] = {
+    "child": "child",
+    "boy": "child",
+    "female_young": "young",
+    "male_young": "young",
+    "female_mid": "adult",
+    "male_mid": "adult",
+    "male_bass": "mature_adult",
+    "male_deep": "mature_adult",
+}
+KNOWN_VOICE_AGE_BANDS: dict[str, str] = {
+    "HFR5wbmYTYP6fhDb1BHG": "young_adult",
+}
+KNOWN_VOICE_NAME_AGE_BANDS: dict[str, str] = {
+    "uzbank_female_studio": "young_adult",
+}
+
+
+def is_retired_voice(
+    voice_id: str = "",
+    voice_name: str = "",
+    sample_file: str = "",
+    bank_cfg: dict[str, Any] | None = None,
+) -> bool:
+    """Berilgan voice_id / voice_name / sample_file nafaqaga chiqarilgan (retired) ovoz ekanini tekshiradi.
+    UzBank_dub_female_young_1 (BgBUvd6NrJOKcL6YNy4g) hech qachon retired hisoblanmaydi."""
+    vid = str(voice_id or "").strip()
+    vname = str(voice_name or "").strip().lower()
+    sbase = Path(str(sample_file or "").strip()).name.lower() if str(sample_file or "").strip() else ""
+
+    if vid and vid in RETIRED_VOICE_IDS:
+        return True
+    if vname and vname in RETIRED_VOICE_NAMES:
+        return True
+    if sbase and sbase in RETIRED_SAMPLE_BASENAMES:
+        return True
+
+    if isinstance(bank_cfg, dict):
+        for r in (bank_cfg.get("retired_voices") or []):
+            if not isinstance(r, dict):
+                continue
+            r_vid = str(r.get("voice_id") or "").strip()
+            r_name = str(r.get("voice_name") or "").strip().lower()
+            r_sbase = Path(str(r.get("sample_file") or "").strip()).name.lower() if r.get("sample_file") else ""
+            if (vid and r_vid and vid == r_vid) or (vname and r_name and vname == r_name) or (sbase and r_sbase and sbase == r_sbase):
+                return True
+    return False
+
+
+def retired_voice_reassignment_hint(
+    voice_id: str = "",
+    voice_name: str = "",
+    bank_cfg: dict[str, Any] | None = None,
+) -> dict[str, str]:
+    """Retired ovoz uchun amaliy almashtirish tavsiyasini qaytaradi."""
+    bcfg = bank_cfg if isinstance(bank_cfg, dict) else load_voice_bank()
+    vid = str(voice_id or "").strip()
+    vname = str(voice_name or "").strip()
+    for r in (bcfg.get("retired_voices") or []):
+        if not isinstance(r, dict):
+            continue
+        if (vid and str(r.get("voice_id") or "").strip() == vid) or (
+            vname and str(r.get("voice_name") or "").strip().lower() == vname.lower()
+        ):
+            rec_vid = str(r.get("recommended_voice_id") or "").strip()
+            rec_name = str(r.get("recommended_voice_name") or "").strip()
+            return {
+                "retired_voice_id": str(r.get("voice_id") or vid),
+                "retired_voice_name": str(r.get("voice_name") or vname or "UzBank_female_young"),
+                "recommended_voice_id": rec_vid,
+                "recommended_voice_name": rec_name,
+                "recommended_archetype": str(r.get("replacement_archetype") or "female_young"),
+                "message": (
+                    f"'{r.get('voice_name') or vname or vid}' ({r.get('voice_id') or vid}) nafaqaga chiqarilgan (retired) — "
+                    f"yangi sintez bloklandi. Kastingda faol ovozga (masalan, '{rec_name or 'UzBank_dub_female_young_1'}') "
+                    "almashtiring. Mavjud keshlangan audio bilan oflayn tinglash va remiks ruxsat etilgan."
+                ),
+            }
+    return {
+        "retired_voice_id": vid,
+        "retired_voice_name": vname or "UzBank_female_young",
+        "recommended_voice_id": "BgBUvd6NrJOKcL6YNy4g",
+        "recommended_voice_name": "UzBank_dub_female_young_1",
+        "recommended_archetype": "female_young",
+        "message": (
+            f"'{vname or vid}' nafaqaga chiqarilgan (retired) — yangi sintez bloklandi. "
+            "Kastingda faol ovozga (masalan, 'UzBank_dub_female_young_1') almashtiring. "
+            "Mavjud keshlangan audio bilan oflayn tinglash va remiks ruxsat etilgan."
+        ),
+    }
+
+
+def get_voice_age_band(
+    voice_id: str = "",
+    voice_name: str = "",
+    archetype: str = "",
+    bank_cfg: dict[str, Any] | None = None,
+) -> str:
+    """Ovoz banki metadatasi va arxetipidan ovozning haqiqiy yosh diapazonini (child/young/young_adult/adult/mature_adult) aniqlaydi."""
+    vid = str(voice_id or "").strip()
+    vname_l = str(voice_name or "").strip().lower()
+    arch_l = str(archetype or "").strip().lower()
+    known_band = KNOWN_VOICE_AGE_BANDS.get(vid) or KNOWN_VOICE_NAME_AGE_BANDS.get(vname_l) or ""
+
+    if isinstance(bank_cfg, dict):
+        vmeta = bank_cfg.get("voice_metadata")
+        if isinstance(vmeta, dict) and vid and isinstance(vmeta.get(vid), dict):
+            m_band = str(vmeta[vid].get("age_band") or "").strip().lower()
+            if m_band:
+                return m_band
+        archs = bank_cfg.get("archetypes") or {}
+        for akey, acfg in archs.items():
+            if not isinstance(acfg, dict):
+                continue
+            for item in list(acfg.get("voices") or []) + list(acfg.get("alternates") or []):
+                if not isinstance(item, dict):
+                    continue
+                ivid = str(item.get("voice_id") or "").strip()
+                iname = str(item.get("voice_name") or item.get("name") or "").strip().lower()
+                if (vid and ivid == vid) or (vname_l and iname == vname_l):
+                    if item.get("age_band"):
+                        return str(item["age_band"]).strip().lower()
+                    item_known = KNOWN_VOICE_AGE_BANDS.get(ivid) or KNOWN_VOICE_NAME_AGE_BANDS.get(iname) or known_band
+                    if item_known:
+                        return item_known
+                    if acfg.get("age_band"):
+                        return str(acfg["age_band"]).strip().lower()
+                    return DEFAULT_ARCHETYPE_AGE_BAND.get(str(akey).lower(), "unknown")
+            if (vid and str(acfg.get("voice_id") or "").strip() == vid) or (
+                vname_l and str(acfg.get("voice_name") or "").strip().lower() == vname_l
+            ):
+                if known_band:
+                    return known_band
+                if acfg.get("age_band"):
+                    return str(acfg["age_band"]).strip().lower()
+                return DEFAULT_ARCHETYPE_AGE_BAND.get(str(akey).lower(), "unknown")
+
+    if known_band:
+        return known_band
+
+    if "child" in vname_l or "boy" in vname_l:
+        return "child"
+    if "young" in vname_l:
+        return "young"
+    if "deep" in vname_l:
+        return "mature_adult"
+    if arch_l in DEFAULT_ARCHETYPE_AGE_BAND:
+        return DEFAULT_ARCHETYPE_AGE_BAND[arch_l]
+    return "unknown"
 
 
 def _db(x: np.ndarray | float) -> np.ndarray | float:
@@ -248,8 +413,10 @@ def analyze_speakers_casting(
     for l in lines:
         lid = str(l["id"])
         spk = str(l.get("speaker", "speaker_0"))
-        s0 = max(0, int(float(l["start"]) * sr))
-        e0 = min(n, int(float(l["end"]) * sr))
+        os_t = float(l.get("orig_start") if l.get("orig_start") is not None else l["start"])
+        oe_t = float(l.get("orig_end") if l.get("orig_end") is not None else l["end"])
+        s0 = max(0, int(os_t * sr))
+        e0 = min(n, int(oe_t * sr))
         seg = y[s0:e0]
         st = measure_segment_f0_and_timbre(seg, sr, return_f0_samples=True)
         f0_frames = st.pop("_f0_frames", None)
@@ -365,8 +532,10 @@ def analyze_cinema_acoustics(voc_path: Path, lines: list[dict[str, Any]]) -> dic
     raw_info: list[dict[str, Any]] = []
     for i, l in enumerate(lines):
         lid = str(l["id"])
-        s0 = max(0, int(float(l["start"]) * sr))
-        e0 = min(n, int(float(l["end"]) * sr))
+        os_t = float(l.get("orig_start") if l.get("orig_start") is not None else l["start"])
+        oe_t = float(l.get("orig_end") if l.get("orig_end") is not None else l["end"])
+        s0 = max(0, int(os_t * sr))
+        e0 = min(n, int(oe_t * sr))
         seg = y[s0:e0]
         if len(seg) < int(sr * 0.12):
             raw_info.append({"id": lid, "valid": False})
@@ -409,6 +578,7 @@ def analyze_cinema_acoustics(voc_path: Path, lines: list[dict[str, Any]]) -> dic
         raw_info.append({
             "id": lid,
             "valid": True,
+            "dur": round(len(seg) / sr, 2),
             "body_db": body_db,
             "tail_rel_db": tail_rel_db,
             "low_vs_mid_db": round(low_vs_mid_db, 1),
@@ -431,6 +601,7 @@ def analyze_cinema_acoustics(voc_path: Path, lines: list[dict[str, Any]]) -> dic
         tail = r["tail_rel_db"]
         low_db = r["low_vs_mid_db"]
         hi_db = r["hi_vs_mid_db"]
+        dur_s = float(r.get("dur") or 0.0)
 
         # Maxsus qo'lda qo'yilgan effektlarni (thought, pa, video) saqlab qolamiz
         if r["cur_fx"] in ("thought", "pa", "video"):
@@ -443,8 +614,8 @@ def analyze_cinema_acoustics(voc_path: Path, lines: list[dict[str, Any]]) -> dic
             }
             continue
 
-        # 1) Radio / telefon / ekran bandpass tekshiruvi
-        if low_db < -20.0 and hi_db < -20.0:
+        # 1) Radio / telefon / ekran bandpass tekshiruvi: qisqa baqiriqlar (<0.65s yoki baland >+1.5 dB) telefon deb adashmasligi kerak!
+        if dur_s >= 0.65 and rel_db <= 1.5 and low_db < -23.5 and hi_db < -22.0:
             fx, wet, reason = "video", 0.08, f"bandpass (low={low_db}dB, hi={hi_db}dB)"
         # 2) Uzoq masofa / keng maydon (ovoz sezilarli past yoki katta exo + xira yuqori chastota)
         elif (rel_db <= -6.0 and (tail is None or tail > -22.0)) or (
@@ -473,50 +644,118 @@ def analyze_cinema_acoustics(voc_path: Path, lines: list[dict[str, Any]]) -> dic
     return results
 
 
+def iter_archetype_voices(archetype: str, cfg: dict[str, Any] | None) -> list[tuple[str, str]]:
+    """Arxetip ichidagi barcha FAOL (retired bo'lmagan) ovozlarni tartib bilan qaytaradi: voices[] -> voice_id -> alt_voice_id."""
+    if not isinstance(cfg, dict):
+        return []
+    out: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    v_list = cfg.get("voices")
+    if isinstance(v_list, list):
+        for idx, item in enumerate(v_list):
+            if not isinstance(item, dict):
+                continue
+            vid = str(item.get("voice_id") or "").strip()
+            vname = str(item.get("voice_name") or item.get("name") or f"UzBank_{archetype}_{idx + 1}").strip()
+            sfile = str(item.get("sample_file") or "").strip()
+            if not vid or vid in seen or is_retired_voice(vid, vname, sfile):
+                continue
+            seen.add(vid)
+            out.append((vid, vname))
+    vid = str(cfg.get("voice_id") or "").strip()
+    vname = str(cfg.get("voice_name") or f"UzBank_{archetype}").strip()
+    sfile = str(cfg.get("sample_file") or "").strip()
+    if vid and vid not in seen and not is_retired_voice(vid, vname, sfile):
+        seen.add(vid)
+        out.append((vid, vname))
+    alt_vid = str(cfg.get("alt_voice_id") or "").strip()
+    alt_vname = str(cfg.get("alt_voice_name") or f"UzBank_{archetype}_2").strip()
+    if alt_vid and alt_vid not in seen and not is_retired_voice(alt_vid, alt_vname):
+        seen.add(alt_vid)
+        out.append((alt_vid, alt_vname))
+    alt_list = cfg.get("alternates")
+    if isinstance(alt_list, list):
+        for idx, item in enumerate(alt_list):
+            if not isinstance(item, dict):
+                continue
+            avid = str(item.get("voice_id") or "").strip()
+            avname = str(item.get("voice_name") or item.get("name") or f"UzBank_{archetype}_alt_{idx + 1}").strip()
+            asfile = str(item.get("sample_file") or "").strip()
+            if not avid or avid in seen or is_retired_voice(avid, avname, asfile):
+                continue
+            seen.add(avid)
+            out.append((avid, avname))
+    return out
+
+
 def match_elevenlabs_voice(
     archetype: str,
     bank_cfg: dict[str, Any],
     el_voices: list[dict[str, Any]],
     used_ids: set[str] | None = None,
+    age_band: str = "unknown",
 ) -> tuple[str, str]:
-    """Arxetip uchun eng mos ElevenLabs ovozini tanlaydi:
-    1) voice_bank.json dagi o'zbekcha klon ovoz
-    2) Aks holda ElevenLabs akkauntidagi jins/yosh/tembrga eng mos ovoz (takrorlanmasdan).
+    """Arxetip va yosh diapazoni uchun eng mos FAOL (retired bo'lmagan) ElevenLabs ovozini tanlaydi:
+    1) voice_bank.json dagi o'zbekcha klon ovoz (age_band mosligi bilan, yosh/bola <-> yetuk bloklanadi)
+    2) Aks holda ElevenLabs akkauntidagi jins/yosh/tembrga eng mos ovoz (retired ovozlarsiz).
     """
+    from casting_policy import age_group_compatible
+
     used = used_ids if used_ids is not None else set()
     archs = bank_cfg.get("archetypes", {})
     cfg = archs.get(archetype, {})
 
-    # 1. Foydalanuvchining shaxsiy o'zbekcha voice_bank ovozi:
-    # Avval aniq arxetipning o'zi -> alt_voice_id -> shu jinsdagi boshqa BO'SH UzBank ovozlari -> eng oxiri asosiy ovoz
     want_gender = archetype_gender(archetype)
+    want_age = str(age_band or "unknown").strip().lower()
+    forbid_deep = archetype in ("male_young", "male_mid")
+    deep_vids: set[str] = set()
+    if forbid_deep:
+        for dvid, _ in iter_archetype_voices("male_deep", archs.get("male_deep")):
+            deep_vids.add(dvid)
+
     candidates: list[tuple[str, str]] = []
-    if cfg.get("voice_id"):
-        candidates.append((cfg["voice_id"], cfg.get("voice_name") or f"UzBank_{archetype}"))
-    if cfg.get("alt_voice_id"):
-        candidates.append((cfg["alt_voice_id"], cfg.get("alt_voice_name") or f"UzBank_{archetype}_2"))
-    # Shu jinsdagi boshqa arxetiplarning bo'sh ovozlarini zaxira navbatga qo'shamiz (masalan male_mid -> male_bass -> male_deep)
+    seen_cand: set[str] = set()
+
+    def _add_cand(vid: str, vname: str, cand_arch: str) -> None:
+        if not vid or vid in seen_cand:
+            return
+        if is_retired_voice(vid, vname, bank_cfg=bank_cfg):
+            return
+        if forbid_deep and (vid in deep_vids or vname == "UzBank_male_deep"):
+            return
+        cand_age = get_voice_age_band(vid, vname, cand_arch, bank_cfg=bank_cfg)
+        if not age_group_compatible(
+            archetype, cand_arch, vname,
+            want_age_band=want_age, cand_age_band=cand_age, cand_voice_id=vid, bank_cfg=bank_cfg,
+        ):
+            return
+        seen_cand.add(vid)
+        candidates.append((vid, vname))
+
+    for vid, vname in iter_archetype_voices(archetype, cfg):
+        _add_cand(vid, vname, archetype)
+
     for akey, acfg in archs.items():
         if not isinstance(acfg, dict) or akey == archetype:
             continue
         if archetype_gender(akey) != want_gender:
             continue
-        if acfg.get("voice_id"):
-            candidates.append((acfg["voice_id"], acfg.get("voice_name") or f"UzBank_{akey}"))
-        if acfg.get("alt_voice_id"):
-            candidates.append((acfg["alt_voice_id"], acfg.get("alt_voice_name") or f"UzBank_{akey}_2"))
+        if forbid_deep and akey == "male_deep":
+            continue
+        for vid, vname in iter_archetype_voices(akey, acfg):
+            _add_cand(vid, vname, akey)
 
     for vid, vname in candidates:
         if vid and vid not in used:
             used.add(vid)
             return vid, vname
     if candidates:
-        # Agar shu jinsdagi barcha UzBank ovozlari allaqachon ishlatilgan bo'lsa, arxetipning asosiy ovozini qaytaramiz
+        # Agar shu jins/yoshdagi barcha UzBank ovozlari allaqachon ishlatilgan bo'lsa, birinchi mos ovozni qaytaramiz
         vid, vname = candidates[0]
         used.add(vid)
         return vid, vname
 
-    # 2. ElevenLabs mavjud ovozlaridan jins + yosh + tavsif bo'yicha eng aniq mosini tanlash
+    # 2. ElevenLabs mavjud ovozlaridan jins + yosh + tavsif bo'yicha eng aniq mosini tanlash (retired chiqarib tashlanadi!)
     want_gender = archetype_gender(archetype)
     hints = [h.lower() for h in cfg.get("el_hints", [])]
 
@@ -524,19 +763,26 @@ def match_elevenlabs_voice(
     best_voice = None
     for v in el_voices:
         vid = v.get("voice_id", "")
-        if not vid:
+        vname_el = str(v.get("name", ""))
+        if not vid or is_retired_voice(vid, vname_el, bank_cfg=bank_cfg):
             continue
         labels = v.get("labels") or {}
         v_gender = str(labels.get("gender", "")).lower()
         v_age = str(labels.get("age", "")).lower()
         v_desc = " ".join([
-            str(v.get("name", "")),
+            vname_el,
             str(v.get("description", "")),
             str(labels.get("description", "")),
             str(labels.get("use_case", "")),
             v_age,
             v_gender,
         ]).lower()
+
+        # Aniq yosh-to'qnashuvini (yetuk ayolga young/schoolgirl yoki yosh qizga old/elder) ElevenLabs fallbackda ham bloklaymiz
+        if want_age == "mature_adult" and any(k in v_age or k in v_desc for k in ("young", "teen", "child", "kid", "schoolgirl")):
+            continue
+        if want_age in ("young", "child") and any(k in v_age or k in v_desc for k in ("old", "elder", "senior")):
+            continue
 
         score = 0
         # Jins mosligi eng muhim!
@@ -782,6 +1028,8 @@ def visual_cast_speakers_gemini(
 ) -> dict[str, Any]:
     """Gemini 2.5 Flash (Vision + dialog konteksti) orqali har bir spikerning haqiqiy jinsi,
     arxetipi va personaj nomini aniqlaydi (multfilm/baqiriq akustik xatolarini butunlay yo'q qiladi)."""
+    if ps.is_offline_mode():
+        return {"applied":False,"reason":"offline"}
     cur_env = env if env is not None else _load_env()
     gem_key = (cur_env.get("GEMINI_API_KEY") or "").strip()
     if not gem_key:
@@ -796,12 +1044,12 @@ def visual_cast_speakers_gemini(
     for l in lines:
         by_spk_lines.setdefault(str(l.get("speaker", "speaker_0")), []).append(l)
 
-    # Eng ko'p gapirgan 12 tagacha spikerni tahlil qilamiz
+    # Eng ko'p gapirgan 15 tagacha spikerni tahlil qilamiz
     target_spks = sorted(
         speakers_report.keys(),
         key=lambda s: float(speakers_report[s].get("speech_sec", 0.0)),
         reverse=True,
-    )[:12]
+    )[:15]
 
     meta = script.get("meta", {}) or {}
     title = meta.get("title") or (video_path.stem if video_path else "Unknown Video")
@@ -832,7 +1080,10 @@ def visual_cast_speakers_gemini(
             "2. Some video frames may show a listener's reaction shot instead of the speaker. Always cross-check ALL frames + dialogue text + video title together.\n"
             "3. If diarization merged a few lines from another character into one speaker ID, classify by the DOMINANT character speaking the majority of that speaker ID's lines.\n"
             "4. Give a clean short Latin 'character_name' (e.g. 'Po', 'Shifu', 'Tigress', 'Ethan Hunt', or generic Uzbek role like 'Bosh qahramon', 'Ayol', 'Ustoz', max 24 chars).\n"
-            "5. Assign distinct male archetypes when clearly appropriate (e.g. elder master -> 'male_bass' or 'male_deep', main hero -> 'male_mid', energetic sidekick -> 'male_young').\n\n"
+            "5. Assign distinct male archetypes when clearly appropriate (e.g. elder master -> 'male_bass' or 'male_deep', main hero -> 'male_mid', energetic sidekick/teenager -> 'male_young').\n"
+            "6. Set 'is_lead': true ONLY for the main named protagonist(s)/co-lead(s) (e.g. Peter Parker, Po, Flash, Mary Jane, Shifu), and false for generic crowd/background characters ('Basketball Player', 'Student', 'Guard').\n"
+            "7. When acoustic_guess says 'borderline_check_video_carefully' (145-165 Hz), IGNORE pitch bias and judge gender STRICTLY from the person actually speaking in the frames and dialogue!\n"
+            "8. Judge 'age_band' ('child', 'young', 'young_adult', 'adult', 'mature_adult', 'unknown') from appearance + role + dialogue cues (e.g., an older/middle-aged teacher or parent saying 'a woman my age' MUST be 'mature_adult' and 'female_mid', NEVER 'female_young', even if their voice F0 is high-pitched!). If the speaker is off-screen or unclear, set 'age_band': 'unknown' and 'confidence': 'low'.\n\n"
             "SPEAKERS DATA:\n"
         )
     })
@@ -848,24 +1099,47 @@ def visual_cast_speakers_gemini(
             f"{(l.get('src') or l.get('uz') or '')[:130]}"
             for l in sample_lines
         )
+        p25_val = float(info.get("f0_p25_hz") or 0.0)
+        ac_hint = (
+            "borderline_check_video_carefully"
+            if 145.0 <= p25_val <= 165.0
+            else str(info.get("archetype") or "unknown")
+        )
         parts.append({
             "text": (
                 f"\n=== {spk} ===\n"
                 f"Stats: lines={info.get('line_count', 0)}, speech={info.get('speech_sec', 0)}s, "
                 f"f0_p25={info.get('f0_p25_hz', 0)}Hz, f0_med={info.get('f0_med_hz', 0)}Hz, "
-                f"low_ratio={info.get('low_ratio', 0)}, acoustic_guess={info.get('archetype')}\n"
+                f"low_ratio={info.get('low_ratio', 0)}, acoustic_guess={ac_hint}\n"
                 f"Sample lines:\n{sample_txt}\n"
             )
         })
         if has_video and video_path is not None:
             frame_lines = _pick_representative_lines(slines, max_items=3)
-            for fi, fl in enumerate(frame_lines, start=1):
-                mid_t = (float(fl.get("start", 0.0)) + float(fl.get("end", 0.0))) / 2.0
-                jpg = _extract_jpeg_frame(video_path, mid_t, width=480)
+            # Agar spikerda atigi 1-2 ta qator bo'lsa, 1 ta reaction-shotga aldanmaslik uchun uzun qatordan bosh/o'rta/oxir 3 ta kadr olamiz!
+            frame_points: list[tuple[float, str]] = []
+            if len(frame_lines) < 3 and frame_lines:
+                longest = max(frame_lines, key=lambda x: float(x.get("end", 0)) - float(x.get("start", 0)))
+                ls, le = float(longest.get("start", 0)), float(longest.get("end", 0))
+                ld = le - ls
+                ltxt = (longest.get("src") or longest.get("uz") or "")[:100]
+                if ld >= 0.8:
+                    for frac in (0.18, 0.50, 0.82):
+                        frame_points.append((ls + ld * frac, ltxt))
+                else:
+                    for fl in frame_lines:
+                        mid_t = (float(fl.get("start", 0.0)) + float(fl.get("end", 0.0))) / 2.0
+                        frame_points.append((mid_t, (fl.get("src") or fl.get("uz") or "")[:100]))
+            else:
+                for fl in frame_lines:
+                    mid_t = (float(fl.get("start", 0.0)) + float(fl.get("end", 0.0))) / 2.0
+                    frame_points.append((mid_t, (fl.get("src") or fl.get("uz") or "")[:100]))
+
+            for fi, (ft, ltxt) in enumerate(frame_points[:3], start=1):
+                jpg = _extract_jpeg_frame(video_path, ft, width=480)
                 if jpg:
                     frames_attached += 1
-                    ltxt = (fl.get("src") or fl.get("uz") or "")[:100]
-                    parts.append({"text": f"[{spk} frame {fi} @ {mid_t:.1f}s] speaking: \"{ltxt}\""})
+                    parts.append({"text": f"[{spk} frame {fi} @ {ft:.1f}s] speaking: \"{ltxt}\""})
                     parts.append({"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(jpg).decode("ascii")}})
 
     parts.append({
@@ -875,8 +1149,11 @@ def visual_cast_speakers_gemini(
             "  \"speakers\": {\n"
             "    \"speaker_0\": {\n"
             "      \"character_name\": \"Po\",\n"
+            "      \"is_lead\": true,\n"
             "      \"gender\": \"male\",\n"
             "      \"archetype\": \"male_mid\",\n"
+            "      \"age_band\": \"adult\",\n"
+            "      \"role_hint\": \"adult protagonist\",\n"
             "      \"confidence\": \"high\",\n"
             "      \"reason\": \"Short 1-sentence justification\"\n"
             "    }\n"
@@ -904,6 +1181,7 @@ def visual_cast_speakers_gemini(
                 },
             }).encode("utf-8")
             req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+            ps.guard_network_call("external")
             with urllib.request.urlopen(req, timeout=90) as r:
                 d = json.loads(r.read().decode("utf-8"))
             txt = d["candidates"][0]["content"]["parts"][0]["text"]
@@ -950,8 +1228,15 @@ def visual_cast_speakers_gemini(
             info["cast_source"] = "gemini_vision"
             if cname:
                 info["character_name"] = cname
+            info["is_lead"] = bool(v.get("is_lead", False))
             info["visual_confidence"] = conf
             info["visual_reason"] = reason
+            v_age = str(v.get("age_band") or "").strip().lower()
+            if v_age in ("child", "young", "young_adult", "adult", "mature_adult", "unknown"):
+                info["visual_age_band"] = v_age
+            v_role = str(v.get("role_hint") or "").strip()[:80]
+            if v_role:
+                info["visual_role_hint"] = v_role
 
             # Agar jins o'zgargan bo'lsa, eski jinsga nisbatan xato belgilangan outlier'larni tozalaymiz
             if new_gender != old_gender and info.get("outlier_line_ids"):
@@ -982,6 +1267,317 @@ def visual_cast_speakers_gemini(
     }
 
 
+def extract_campplus_embeddings(
+    voc_path: Path,
+    lines: list[dict[str, Any]],
+    work_dir: Path,
+    min_dur: float = 0.45,
+) -> dict[str, np.ndarray]:
+    """Mavjud local CAM++ (campplus.onnx) modeli yordamida har bir >=0.45s qator uchun
+    192-o'lchamli L2-normallashtirilgan ovoz izini (embedding) ~2-3 soniyada ajratadi (0 kredit)."""
+    if not voc_path.exists() or not CAMPPLUS_ONNX.exists() or not COSY_PY.exists() or not SPK_EMBED_SCRIPT.exists():
+        return {}
+    specs: dict[str, list[Any]] = {}
+    for l in lines:
+        lid = str(l["id"])
+        os_t = float(l.get("orig_start") if l.get("orig_start") is not None else l["start"])
+        oe_t = float(l.get("orig_end") if l.get("orig_end") is not None else l["end"])
+        if oe_t - os_t >= min_dur:
+            specs[lid] = [str(voc_path), round(os_t, 3), round(oe_t, 3)]
+    if not specs:
+        return {}
+    tmp_in = work_dir / "_cam_in.json"
+    tmp_out = work_dir / "_cam_out.json"
+    try:
+        tmp_in.write_text(json.dumps(specs), encoding="utf-8")
+        proc = subprocess.run(
+            [str(COSY_PY), str(SPK_EMBED_SCRIPT), str(CAMPPLUS_ONNX), str(tmp_in), str(tmp_out)],
+            env={**os.environ, "PYTHONPATH":str(ROOT/"tools/offline"), "DUB_OFFLINE":"1","OMP_NUM_THREADS":"2"},
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=120,
+        )
+        if proc.returncode != 0 or not tmp_out.exists():
+            print(f"[auto_cast cam++] ishga tushmadi (rc={proc.returncode}): {proc.stderr.decode('utf-8', 'ignore')[-200:]}", flush=True)
+            return {}
+        raw = json.loads(tmp_out.read_text(encoding="utf-8"))
+        out: dict[str, np.ndarray] = {}
+        for k, v in raw.items():
+            vec = np.asarray(v, dtype=np.float32)
+            nrm = float(np.linalg.norm(vec))
+            if vec.size >= 64 and nrm > 1e-8:
+                out[str(k)] = vec / nrm
+        return out
+    except Exception as e:
+        print(f"[auto_cast cam++] xatosi: {e}", flush=True)
+        return {}
+    finally:
+        tmp_in.unlink(missing_ok=True)
+        tmp_out.unlink(missing_ok=True)
+
+
+def analyze_campplus_casting(
+    voc_path: Path,
+    lines: list[dict[str, Any]],
+    casting: dict[str, Any],
+    acoustics: dict[str, dict[str, Any]],
+    work_dir: Path,
+    split_cam_outliers: bool = True,
+) -> dict[str, Any]:
+    """CAM++ embedding + f0_p25 birlashmasi orqali:
+    1) Har bir spikerning toza 192-dim ovoz profilini (centroid) hisoblaydi (Voice Lock uchun saqlanadi).
+    2) Scribe 2 ga bo'lib yuborgan bir xil aktyorlarni (same_voice_pairs, cos>=0.80) aniqlaydi.
+    3) Qisqa (>=0.55s) replikalarda ham boshqa jins/personaj aralashib qolgan qatorlarni
+       (masalan Tigress ichidagi Monkey #7/#21/#23) aniqlaydi va avtomatik ajratadi."""
+    embs = extract_campplus_embeddings(voc_path, lines, work_dir, min_dur=0.45)
+    if not embs:
+        return {"enabled": False, "reason": "campplus_unavailable_or_empty"}
+
+    speakers_report = casting.get("speakers", {})
+    line_stats = casting.get("lines", {})
+
+    # 1. Har bir spiker uchun jinsga mos toza qatorlardan centroid (ovoz profili) qurish
+    by_spk_lines: dict[str, list[dict[str, Any]]] = {}
+    for l in lines:
+        by_spk_lines.setdefault(str(l.get("speaker", "speaker_0")), []).append(l)
+
+    centroids: dict[str, np.ndarray] = {}
+    for spk, slines in by_spk_lines.items():
+        spk_info = speakers_report.get(spk, {})
+        spk_gender = spk_info.get("gender", "male")
+        all_items: list[tuple[np.ndarray, float]] = []
+        clean_items: list[tuple[np.ndarray, float]] = []
+        for l in slines:
+            lid = str(l["id"])
+            vec = embs.get(lid)
+            if vec is None:
+                continue
+            st = line_stats.get(lid, {})
+            dur = min(3.0, max(0.3, float(st.get("dur") or (float(l["end"]) - float(l["start"])))))
+            p25 = float(st.get("f0_p25") or 0.0)
+            all_items.append((vec, dur))
+            if spk_gender == "female":
+                if p25 >= 140.0 or p25 == 0.0:
+                    clean_items.append((vec, dur))
+            elif spk_gender == "male":
+                if 0.0 < p25 < 155.0:
+                    clean_items.append((vec, dur))
+            else:
+                clean_items.append((vec, dur))
+        pool = clean_items if len(clean_items) >= 2 else all_items
+        if not pool:
+            continue
+        acc = np.zeros_like(pool[0][0], dtype=np.float64)
+        wsum = 0.0
+        for v, w in pool:
+            acc += v.astype(np.float64) * w
+            wsum += w
+        nrm = float(np.linalg.norm(acc))
+        if nrm > 1e-8:
+            centroids[spk] = (acc / nrm).astype(np.float32)
+
+    # 2. Spikerlararo o'xshashlik matritsasi va bir xil aktyor juftliklari (cos >= 0.80 + bir xil jins)
+    sim_matrix: dict[str, dict[str, float]] = {}
+    same_voice_pairs: list[dict[str, Any]] = []
+    same_pair_set: set[tuple[str, str]] = set()
+    spk_keys = sorted(centroids.keys())
+    for i, s1 in enumerate(spk_keys):
+        sim_matrix[s1] = {}
+        for j, s2 in enumerate(spk_keys):
+            val = round(float(np.dot(centroids[s1], centroids[s2])), 3)
+            sim_matrix[s1][s2] = val
+            if j > i:
+                g1 = speakers_report.get(s1, {}).get("gender", "")
+                g2 = speakers_report.get(s2, {}).get("gender", "")
+                if g1 and g1 == g2 and val >= 0.80:
+                    same_voice_pairs.append({"a": s1, "b": s2, "similarity": val, "gender": g1})
+                    same_pair_set.add((s1, s2))
+                    same_pair_set.add((s2, s1))
+
+    # 3. Har bir >=0.55s qatorni CAM++ + f0_p25 bo'yicha tekshirish
+    cam_outliers: list[dict[str, Any]] = []
+    cam_suspects: list[dict[str, Any]] = []
+    for l in lines:
+        lid = str(l["id"])
+        spk = str(l.get("speaker", "speaker_0"))
+        vec = embs.get(lid)
+        if vec is None or spk not in centroids:
+            continue
+        st = line_stats.get(lid, {})
+        ac = acoustics.get(lid, {})
+        dur = float(st.get("dur") or (float(l["end"]) - float(l["start"])))
+        if dur < 0.55:
+            continue
+        p25 = float(st.get("f0_p25") or 0.0)
+        f0_med = float(st.get("f0_med") or 0.0)
+        rel_db = ac.get("rel_db")
+        spk_gender = speakers_report.get(spk, {}).get("gender", "male")
+
+        self_sim = float(np.dot(vec, centroids[spk]))
+        best_other_spk, best_other_sim = "", -1.0
+        for ospk, ovec in centroids.items():
+            if ospk == spk:
+                continue
+            sv = float(np.dot(vec, ovec))
+            if sv > best_other_sim:
+                best_other_sim = sv
+                best_other_spk = ospk
+
+        # Yuqori ishonchli boshqa jinsli aralash qator (masalan ayol spiker ichidagi chuqur erkak #7/#21/#23)
+        det_arch = ""
+        reason = ""
+        if spk_gender == "female" and 0.0 < p25 < 126.0 and 0.0 < f0_med < 185.0 and self_sim < 0.44:
+            det_arch = "male_bass" if (p25 < 102.0 and f0_med < 130.0) else "male_mid"
+            reason = f"Ayol spiker ({spk}) ichida erkak ovozi: p25={p25:.0f}Hz, CAM++={self_sim:.2f}"
+        elif (
+            spk_gender == "male"
+            and dur >= 0.65
+            and p25 >= 182.0
+            and f0_med >= 215.0
+            and (rel_db is None or rel_db < 1.5)
+            and self_sim < 0.40
+        ):
+            det_arch = "female_mid"
+            reason = f"Erkak spiker ({spk}) ichida ayol ovozi: p25={p25:.0f}Hz, CAM++={self_sim:.2f}"
+
+        if det_arch:
+            item = {
+                "id": lid,
+                "assigned_speaker": spk,
+                "self_sim": round(self_sim, 3),
+                "best_other_speaker": best_other_spk,
+                "best_other_sim": round(best_other_sim, 3),
+                "line_p25_hz": round(p25, 1),
+                "line_f0_hz": round(f0_med, 1),
+                "detected_archetype": det_arch,
+                "detected_label": ARCHETYPE_LABELS.get(det_arch, det_arch),
+                "reason": reason,
+                "source": "campplus",
+            }
+            cam_outliers.append(item)
+            continue
+
+        # O'rta ishonchli shubhali qator (QA Rejissyor panelida ko'rsatish uchun)
+        is_cross_match = (
+            dur >= 0.70
+            and best_other_spk
+            and (spk, best_other_spk) not in same_pair_set
+            and best_other_sim >= 0.52
+            and (best_other_sim - self_sim) >= 0.14
+        )
+        is_low_sim = dur >= 0.75 and self_sim < 0.34
+        if is_cross_match or is_low_sim:
+            cam_suspects.append({
+                "id": lid,
+                "assigned_speaker": spk,
+                "self_sim": round(self_sim, 3),
+                "best_other_speaker": best_other_spk,
+                "best_other_sim": round(best_other_sim, 3),
+                "line_p25_hz": round(p25, 1),
+                "reason": (
+                    f"CAM++ bo'yicha {best_other_spk} ga yaqinroq ({best_other_sim:.2f} vs {self_sim:.2f})"
+                    if is_cross_match
+                    else f"CAM++ ovoz mosligi past ({self_sim:.2f})"
+                ),
+            })
+
+    # 4. Yuqori ishonchli boshqa jinsli CAM++ qatorlarni avtomatik alohida rolga ajratish
+    reassigned: list[dict[str, Any]] = []
+    if split_cam_outliers and cam_outliers:
+        out_by_id = {o["id"]: o for o in cam_outliers}
+        new_role_lines: dict[str, list[dict[str, Any]]] = {}
+        for l in lines:
+            lid = str(l["id"])
+            if lid not in out_by_id:
+                continue
+            o = out_by_id[lid]
+            det_arch = o["detected_archetype"]
+            det_gender = archetype_gender(det_arch)
+            # Agar mavjud boshqa spikerning jinsi mos va CAM++ >= 0.52 bo'lsa o'shanga, aks holda yangi cam_<gender> rolga
+            target_spk = ""
+            b_spk = o.get("best_other_speaker", "")
+            if b_spk and o.get("best_other_sim", 0.0) >= 0.52:
+                if speakers_report.get(b_spk, {}).get("gender") == det_gender:
+                    target_spk = b_spk
+            if not target_spk:
+                target_spk = f"cam_{det_arch}"
+            old_spk = l["speaker"]
+            l["speaker"] = target_spk
+            o["reassigned_to"] = target_spk
+            reassigned.append({"id": lid, "from": old_spk, "to": target_spk, "archetype": det_arch})
+            new_role_lines.setdefault(target_spk, []).append(l)
+
+        # Yangi yaratilgan cam_* rollarni speakers_report va centroids ga qo'shish
+        for nspk, nlines in new_role_lines.items():
+            if nspk in speakers_report:
+                speakers_report[nspk]["line_count"] = int(speakers_report[nspk].get("line_count", 0)) + len(nlines)
+                continue
+            arch = nspk.replace("cam_", "", 1)
+            if arch not in VALID_ARCHETYPES:
+                arch = "male_mid"
+            tot_d = round(sum(max(0.1, float(x["end"]) - float(x["start"])) for x in nlines), 2)
+            p25s = [float(line_stats.get(str(x["id"]), {}).get("f0_p25") or 0.0) for x in nlines]
+            meds = [float(line_stats.get(str(x["id"]), {}).get("f0_med") or 0.0) for x in nlines]
+            p25v = [v for v in p25s if v > 0]
+            medv = [v for v in meds if v > 0]
+            lbl = ARCHETYPE_LABELS.get(arch, arch)
+            speakers_report[nspk] = {
+                "line_count": len(nlines),
+                "speech_sec": tot_d,
+                "voiced_sec": tot_d,
+                "f0_p25_hz": round(float(np.median(p25v)), 1) if p25v else 0.0,
+                "f0_med_hz": round(float(np.median(medv)), 1) if medv else 0.0,
+                "centroid_hz": 0.0,
+                "low_ratio": 0.2,
+                "archetype": arch,
+                "archetype_label": lbl,
+                "gender": archetype_gender(arch),
+                "character_name": f"{lbl} (CAM++)",
+                "cast_source": "campplus_split",
+                "strategy": "voice_bank",
+                "outlier_line_ids": [],
+            }
+            nvecs = [embs[str(x["id"])] for x in nlines if str(x["id"]) in embs]
+            if nvecs:
+                c = np.mean(nvecs, axis=0)
+                nrm = float(np.linalg.norm(c))
+                if nrm > 1e-8:
+                    centroids[nspk] = (c / nrm).astype(np.float32)
+
+    # 5. Toza 192-dim spiker profillarini speaker_embeddings.json ga saqlash (Voice Lock va seriallar uchun!)
+    emb_path = work_dir / "speaker_embeddings.json"
+    emb_payload = {
+        "model": "campplus.onnx",
+        "speakers": {
+            spk: {
+                "gender": speakers_report.get(spk, {}).get("gender", ""),
+                "archetype": speakers_report.get(spk, {}).get("archetype", ""),
+                "character_name": speakers_report.get(spk, {}).get("character_name", spk),
+                "embedding": [round(float(x), 5) for x in vec.tolist()],
+            }
+            for spk, vec in centroids.items()
+        },
+    }
+    emb_path.write_text(json.dumps(emb_payload, ensure_ascii=False), encoding="utf-8")
+
+    # Eski casting.outliers ga CAM++ topilmalarini ham (takrorlanmasdan) qo'shib qo'yamiz
+    existing_out_ids = {str(o.get("id")) for o in casting.get("outliers", [])}
+    for o in cam_outliers:
+        if o["id"] not in existing_out_ids:
+            casting.setdefault("outliers", []).append(o)
+
+    return {
+        "enabled": True,
+        "embedded_lines": len(embs),
+        "speaker_profiles": len(centroids),
+        "speaker_similarity": sim_matrix,
+        "same_voice_pairs": same_voice_pairs,
+        "cam_outliers": cam_outliers,
+        "cam_suspects": cam_suspects,
+        "reassigned": reassigned,
+    }
+
+
 def apply_auto_cast_and_acoustics(
     work_dir: Path,
     script_path: Path,
@@ -991,8 +1587,10 @@ def apply_auto_cast_and_acoustics(
     merge_chunks: bool = True,
     video_path: Path | None = None,
     use_vision: bool = True,
+    use_campplus: bool = True,
+    split_cam_outliers: bool = True,
 ) -> dict[str, Any]:
-    """Loyiha ustida Bo'laklararo Spiker Birlashtirish + Avto-Kasting (Akustik + Gemini Vision) + Avto-Akustika bajaradi."""
+    """Loyiha ustida Bo'laklararo Spiker Birlashtirish + Avto-Kasting (Akustik + Gemini Vision + CAM++) + Avto-Akustika bajaradi."""
     bank = load_voice_bank()
     if min_clone_sec is None:
         min_clone_sec = float(bank.get("min_clone_sec", 18.0))
@@ -1039,6 +1637,16 @@ def apply_auto_cast_and_acoustics(
     if use_vision:
         vision_info = visual_cast_speakers_gemini(resolved_video, script, casting)
 
+    # 1.75. CAM++ Neural Speaker Embeddings: toza spiker profillari + bir xil aktyor juftliklari + qisqa qatorlardagi aralash jinslarni ajratish!
+    cam_info: dict[str, Any] = {"enabled": False, "reason": "disabled"}
+    if use_campplus:
+        cam_info = analyze_campplus_casting(
+            voc_path, lines, casting, acoustics, work_dir,
+            split_cam_outliers=split_cam_outliers,
+        )
+        if cam_info.get("reassigned"):
+            changed_script = True
+
     # Agar aralashib qolgan boshqa jinsdagi qatorlarni ajratish so'ralgan bo'lsa
     if split_outliers and casting.get("outliers"):
         chars = script.setdefault("characters", {})
@@ -1074,7 +1682,7 @@ def apply_auto_cast_and_acoustics(
                 spk_names[spk] = cname
         changed_script = True
 
-    # Avto-Akustika qo'llash
+    # Avto-Akustika qo'llash + cinema_far qatorlarida sun'iy [softly]/[whispers] pichirlashini tozalash!
     acoustics_applied = 0
     if apply_acoustics and acoustics:
         for l in lines:
@@ -1085,9 +1693,22 @@ def apply_auto_cast_and_acoustics(
             l["fx"] = ac["fx"]
             if ac.get("reverb_wet") is not None:
                 l["reverb_wet"] = ac["reverb_wet"]
+            # Uzoqdan (zal/ko'cha) gapirganda [softly]/[whispers] qo'shilib qolsa pichirlashga aylanib ketadi — tozalaymiz!
+            if l["fx"] == "cinema_far" and not (l.get("manual_delivery_override") or (l.get("delivery_plan") or {}).get("delivery_style")=="whisper"):
+                emo = l.setdefault("emotion", {})
+                et = str(emo.get("el_tags") or "")
+                if re.search(r"\[\s*(?:softly|whispers?)\s*\]", et, flags=re.I):
+                    cleaned = re.sub(r"\[\s*(?:softly|whispers?)\s*\]", "", et, flags=re.I)
+                    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+                    txt_uz = str(l.get("uz") or "").strip()
+                    emo["el_tags"] = cleaned or ("[urgent]" if txt_uz.endswith("!") else "[casual]")
             acoustics_applied += 1
             changed_script = True
 
+    if apply_acoustics:
+        from workflow import apply_delivery
+        apply_delivery(lines,voc_path)
+        changed_script=True
     if changed_script:
         script_path.write_text(json.dumps(script, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -1095,9 +1716,10 @@ def apply_auto_cast_and_acoustics(
         "chunk_merge_map": chunk_merge_map,
         "casting": casting,
         "vision_casting": vision_info,
+        "campplus": cam_info,
         "acoustics": acoustics,
         "acoustics_applied": acoustics_applied,
-        "split_outliers_applied": bool(split_outliers and casting.get("outliers")),
+        "split_outliers_applied": bool((split_outliers and casting.get("outliers")) or cam_info.get("reassigned")),
     }
     rep_path = work_dir / "auto_cast_report.json"
     rep_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -1105,6 +1727,8 @@ def apply_auto_cast_and_acoustics(
 
 
 def _load_env() -> dict[str, str]:
+    if ps.is_offline_mode():
+        return {k:v for k,v in os.environ.items() if not k.endswith(("_API_KEY","_TOKEN"))}
     env = dict(os.environ)
     p = ROOT / ".env"
     if p.exists():
@@ -1132,6 +1756,7 @@ def _el_add_voice(api_key: str, name: str, desc: str, wav_path: Path) -> dict[st
         headers={"xi-api-key": api_key, "Content-Type": f"multipart/form-data; boundary={b}"},
         method="POST",
     )
+    ps.guard_network_call("external")
     with urllib.request.urlopen(req, timeout=180) as r:
         return json.loads(r.read().decode("utf-8"))
 
@@ -1232,6 +1857,8 @@ def main() -> None:
     ap.add_argument("--script", type=Path, help="script.json yo'li")
     ap.add_argument("--video", type=Path, default=None, help="Asl video (.mp4) yo'li (Gemini Visual Kasting uchun)")
     ap.add_argument("--no-vision", action="store_true", help="Gemini Visual Kastingni o'chirib faqat akustik tahlil ishlatish")
+    ap.add_argument("--no-campplus", action="store_true", help="CAM++ neural spiker tahlilini o'chirish")
+    ap.add_argument("--no-cam-split", action="store_true", help="CAM++ topgan boshqa jinsli qatorlarni avtomatik ajratmaslik")
     ap.add_argument("--apply-acoustics", action="store_true", help="Avto-Akustikani script.json ga yozish")
     ap.add_argument("--split-outliers", action="store_true", help="Aralashib qolgan boshqa jinsdagi qatorlarni ajratish")
     ap.add_argument("--min-clone-sec", type=float, default=None)
@@ -1255,9 +1882,15 @@ def main() -> None:
         min_clone_sec=a.min_clone_sec,
         video_path=a.video.resolve() if a.video else None,
         use_vision=not a.no_vision,
+        use_campplus=not a.no_campplus,
+        split_cam_outliers=not a.no_cam_split,
     )
     vis = rep.get("vision_casting") or {}
-    print(f"\n=== AVTO-KASTING NATIJASI (vision={vis.get('applied')}, model={vis.get('model', '-')}, frames={vis.get('frames', 0)}) ===")
+    cam = rep.get("campplus") or {}
+    print(
+        f"\n=== AVTO-KASTING NATIJASI (vision={vis.get('applied')}, model={vis.get('model', '-')}, "
+        f"frames={vis.get('frames', 0)}, cam++={cam.get('enabled')}, split={len(cam.get('reassigned') or [])}) ==="
+    )
     for spk, info in rep["casting"]["speakers"].items():
         cname = f" [{info['character_name']}]" if info.get("character_name") else ""
         src_tag = info.get("cast_source", "acoustic")

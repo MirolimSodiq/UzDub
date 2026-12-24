@@ -968,6 +968,16 @@
     .preview-pane { display: none; }
     aside { position: fixed; top: 52px; bottom: 0; left: 0; z-index: 40; box-shadow: var(--shadow-md); }
   }
+  .qa-panel { margin: 8px 14px 2px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); overflow: hidden; }
+  .qa-panel-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; background: var(--bg-subtle); border-bottom: 1px solid var(--border); font-size: 11.5px; font-weight: 600; cursor: pointer; user-select: none; }
+  .qa-panel-list { max-height: 185px; overflow-y: auto; padding: 4px 6px; display: flex; flex-direction: column; gap: 3px; }
+  .qa-item { display: flex; align-items: center; gap: 7px; padding: 4px 7px; border-radius: 6px; font-size: 11.5px; background: var(--bg-subtle); border: 1px solid transparent; }
+  .qa-item:hover { border-color: var(--border); }
+  .qa-item-ts { font-family: ui-monospace, monospace; font-size: 10.5px; color: var(--fg-muted); min-width: 54px; cursor: pointer; }
+  .qa-item-msg { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .qa-item-acts { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+  .lock-btn { border: none; background: transparent; cursor: pointer; padding: 1px 4px; border-radius: 4px; font-size: 11px; line-height: 1; opacity: 0.65; }
+  .lock-btn:hover, .lock-btn.locked { opacity: 1; background: var(--bg-subtle); }
 </style>
 </head>
 <body>
@@ -1052,6 +1062,7 @@
               </label>
             </div>
           </div>
+          <div id="directorQaPanel" class="qa-panel" style="display:none;"></div>
           <div class="lines-wrap" id="linesWrap"></div>
         </section>
 
@@ -1079,6 +1090,14 @@
                 Max tempo
                 <input id="mixMaxTempo" type="number" step="0.05" min="1.0" max="1.45" value="1.20" style="width:52px;padding:1px 5px;font-size:11.5px;" />
               </label>
+              <label class="metric-pill" style="cursor:pointer;" title="Miks dinamika rejimi: Balanced (tiniq), Cinema (keng), Mobile (YouTube)">
+                Miks
+                <select id="mixPreset" style="padding:1px 4px;font-size:11.5px;border:none;background:transparent;">
+                  <option value="balanced" selected>Balanced</option>
+                  <option value="cinema">Cinema</option>
+                  <option value="mobile">Mobile</option>
+                </select>
+              </label>
               <label class="switch-lbl" style="padding:3px 8px;border:1px solid var(--border);border-radius:999px;background:var(--bg);">
                 <input id="mixKeepNv" type="checkbox" class="switch" checked />
                 Hissiyotlar (auto)
@@ -1094,6 +1113,7 @@
                 Avto-QA
               </button>
             </div>
+            <button id="rvOpen" style="width:100%">Yuz, ovoz va A/B tinglov</button>
             <button id="btnAutoShorten" onclick="runAutoShorten()" style="width:100%;" title="Faqat SIG'MADI qatorlarni ma'nosini saqlab qisqartiradi va qayta ovozlashtiradi">
               <svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
               Sig'maganlarni avto-qisqartirish
@@ -1223,6 +1243,21 @@
         </div>
       </div>
 
+      <div>
+        <span class="field-lbl">O'zbekcha tarjima rejimi</span>
+        <small>CLI rejimlarida ikkinchi model tarjimani tekshiradi. Sintezdan so‘ng mahalliy nutq tahlili ishlaydi.</small>
+        <select id="upTrModel">
+          <option value="auto-cli" selected>8 bosqich · Sonnet + Neon (CLI limiti amal qiladi)</option>
+          <option value="agy-sonnet">Antigravity CLI — Claude Sonnet 5.5</option>
+          <option value="agy-neon">Antigravity CLI — Gemini 4 Neon</option>
+          <option value="claude-cli">Claude Code CLI — Sonnet (CLI)</option>
+          <option value="local">Lokal LLM (127.0.0.1:8080)</option>
+          <option value="gemini-3.5-flash-lite">Gemini API — 3.5 Flash-Lite (pullik)</option>
+          <option value="gemini-2.5-flash">Gemini API — 2.5 Flash (pullik)</option>
+          <option value="">Server standarti (UZ_TRANSLATION_MODEL)</option>
+        </select>
+      </div>
+
       <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
         <svg class="ic" style="width:28px;height:28px;color:var(--fg-muted);margin-bottom:8px;" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
         <div style="font-size:13.5px;font-weight:600;color:var(--fg);">Video fayllarni bu yerga tashlang yoki tanlang</div>
@@ -1245,6 +1280,7 @@
       <div class="tools-row">
         <label class="switch-lbl" title="O'chiq bo'lsa 100% sizning UzBank o'zbek ovozlaringiz ishlaydi; yoqiq bo'lsa xorijiy aktyordan klon oladi"><input id="upClone" type="checkbox" class="switch" /> Ovozlarni klonlash</label>
         <label class="switch-lbl"><input id="upEphemeral" type="checkbox" class="switch" checked /> Vaqtincha klonni tozalash</label>
+        <label>Gapiruvchini aniqlash <select id="upAV"><option value="live">Kino · yuz va ovoz</option><option value="audio">Animatsiya · faqat ovoz</option><option value="skip">O‘tkazib yuborish</option></select></label>
         <label class="switch-lbl"><input id="upNv" type="checkbox" class="switch" checked /> Hissiyotlarni saqlash</label>
       </div>
       <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:4px;">
@@ -1389,16 +1425,20 @@ function renderBatchJobs(jobs) {
   const wrap = document.getElementById('batchJobs');
   if (!jobs.length) { box.style.display = 'none'; return; }
   box.style.display = 'block';
-  wrap.innerHTML = jobs.map(j => `
-    <div class="job-card" onclick="${j.status === 'ready' ? `openProject('${j.project_id}')` : ''}" style="cursor:${j.status==='ready'?'pointer':'default'}">
+  wrap.innerHTML = jobs.map(j => {
+    const canOpen = (j.status === 'ready' || j.status === 'needs_review') && !!j.project_id;
+    const badgeCls = j.status === 'ready' ? 'ok' : j.status === 'needs_review' ? 'warn' : j.status === 'error' ? 'err' : '';
+    return `
+    <div class="job-card" onclick="${canOpen ? `openProject('${j.project_id}')` : ''}" style="cursor:${canOpen ? 'pointer' : 'default'}">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
         <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(j.title)}</strong>
-        <span class="badge ${j.status==='ready'?'ok':j.status==='error'?'err':''}">${j.status}</span>
+        <span class="badge ${badgeCls}">${escapeHtml(j.status)}</span>
       </div>
       <div style="color:var(--fg-muted);font-size:10.5px;margin-top:2px;">${escapeHtml(j.message || '')}</div>
       <div class="bar"><div style="width:${j.progress || 0}%"></div></div>
     </div>
-  `).join('');
+  `;
+  }).join('');
 }
 
 async function loadProjects() {
@@ -1454,7 +1494,8 @@ async function openProject(pid) {
 
   const lines = d.script.lines || [];
   const overruns = Object.values(d.fit || {}).filter(f => f.status === "SIG'MADI").length;
-  const qaCount = Object.keys(d.qa || {}).length;
+  const dqa = d.director_qa || {};
+  const qaCount = (dqa.total || 0) + Object.keys(d.qa || {}).length;
   document.getElementById('stLines').textContent = lines.length;
   document.getElementById('stDur').textContent = `${Math.round(getProjectDuration())}s`;
   document.getElementById('stOver').textContent = overruns;
@@ -1465,6 +1506,7 @@ async function openProject(pid) {
   document.getElementById('btnDlSrt').href = `/api/projects/${pid}/media/srt`;
 
   setVideoMode(d.has_dub ? 'dub' : 'orig');
+  renderDirectorQaPanel();
   renderLines();
   renderTimeline();
 
@@ -1533,6 +1575,86 @@ function setFilter(f, btn) {
   renderLines();
 }
 
+// ==================== DIRECTOR AUTO-QA PANEL & VOICE LOCK ====================
+let qaPanelCollapsed = false;
+
+function renderDirectorQaPanel() {
+  const el = document.getElementById('directorQaPanel');
+  if (!el || !currentProj) return;
+  const dqa = currentProj.director_qa || {};
+  const issues = dqa.issues || [];
+  const cam = currentProj.auto_cast?.campplus || {};
+  const splitCnt = (cam.reassigned || []).length;
+  if (!issues.length && dqa.score === undefined) {
+    el.style.display = 'none';
+    return;
+  }
+  el.style.display = 'block';
+  const score = dqa.score !== undefined ? dqa.score : 100;
+  const scoreCls = score >= 85 ? 'ok' : score >= 60 ? 'warn' : 'err';
+  const rows = issues.map(it => {
+    const icon = it.severity === 'error' ? '🔴' : '🟠';
+    const lid = escapeAttr(String(it.id));
+    return `
+      <div class="qa-item">
+        <span>${icon}</span>
+        <span class="qa-item-ts" onclick="jumpToQaLine('${lid}', ${Number(it.start||0)})" title="Shu qatorga o'tish">${fmtTime(Number(it.start||0))}</span>
+        <span class="qa-item-msg" title="${escapeAttr(it.detail || '')}"><strong>#${escapeHtml(String(it.id))}</strong> ${escapeHtml(it.title || it.code)} — <span style="color:var(--fg-muted);">${escapeHtml(it.detail || '')}</span></span>
+        <div class="qa-item-acts">
+          <button class="ghost sm" onclick="playLine('orig','${lid}')" title="Originalni eshitish">Asl</button>
+          <button class="ghost sm" onclick="playLine('tts','${lid}')" title="Dublyajni eshitish">Dub</button>
+          <button class="ghost sm" onclick="jumpToQaLine('${lid}', ${Number(it.start||0)})" title="Kartani ochish">O'tish</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="qa-panel-hdr" onclick="qaPanelCollapsed=!qaPanelCollapsed;renderDirectorQaPanel()">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span>🎬 Rejissyor Avto-QA</span>
+        <span class="badge ${scoreCls}">Ball: ${score}/100</span>
+        ${dqa.errors ? `<span class="badge err">🔴 ${dqa.errors} xato</span>` : ''}
+        ${dqa.warnings ? `<span class="badge warn">🟠 ${dqa.warnings} ogohlantirish</span>` : ''}
+        ${splitCnt ? `<span class="badge ok" title="CAM++ boshqa jinsdagi qatorlarni avtomatik ajratdi">CAM++: ${splitCnt} ajratildi</span>` : ''}
+        ${!issues.length ? `<span class="badge ok">Hammasi toza!</span>` : ''}
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;" onclick="event.stopPropagation()">
+        <button class="ghost sm" onclick="runQa(true)" title="0 kredit, <1 soniyalik Rejissyor tekshiruvi">↻ Tez QA</button>
+        <span style="font-size:11px;color:var(--fg-muted);cursor:pointer;" onclick="qaPanelCollapsed=!qaPanelCollapsed;renderDirectorQaPanel()">${qaPanelCollapsed ? '▼' : '▲'}</span>
+      </div>
+    </div>
+    ${!qaPanelCollapsed && issues.length ? `<div class="qa-panel-list">${rows}</div>` : ''}
+  `;
+}
+
+function jumpToQaLine(lid, startSec) {
+  seekTo(startSec);
+  selectLine(String(lid), true);
+  const card = document.getElementById(`card_${lid}`);
+  if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+async function toggleVoiceLock(speaker) {
+  if (!currentProj || !speaker) return;
+  try {
+    const r = await fetch(`/api/projects/${currentProj.id}/voice-lock`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ speaker }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Voice Lock xatosi');
+    currentProj.locked_speakers = currentProj.locked_speakers || {};
+    currentProj.locked_speakers[speaker] = !!d.locked;
+    toast(d.locked
+      ? `🔒 "${d.character_name}" → ${d.voice_name} qulflandi${d.has_embedding ? ' (CAM++ serial xotirasi bilan!)' : ''}`
+      : `🔓 "${d.character_name}" ovoz qulfi ochildi`, 4500);
+    renderLines();
+  } catch (e) {
+    toast(`Voice Lock xatosi: ${e.message}`, 4500);
+  }
+}
+
 // ==================== DIALOG CARDS (ELEVENLABS 2-COLUMN) ====================
 function renderLines() {
   if (!currentProj) return;
@@ -1541,13 +1663,21 @@ function renderLines() {
   const speakers = currentProj.speakers.length ? currentProj.speakers : [...new Set(lines.map(l => l.speaker))];
   const fitMap = currentProj.fit || {};
   const qaMap = currentProj.qa || {};
+  const dqaByLine = {};
+  (currentProj.director_qa?.issues || []).forEach(it => {
+    const k = String(it.id);
+    if (!dqaByLine[k]) dqaByLine[k] = [];
+    dqaByLine[k].push(it);
+  });
+  const staleSet = new Set(currentProj.stale_tts || []);
   const outlierMap = {};
   (currentProj.auto_cast?.casting?.outliers || []).forEach(o => { outlierMap[String(o.id)] = o; });
 
   const filtered = lines.filter(l => {
-    const f = fitMap[String(l.id)];
-    const q = qaMap[String(l.id)];
-    if (currentFilter === 'issues') return (f && f.status === "SIG'MADI") || !!q || !!outlierMap[String(l.id)];
+    const lid = String(l.id);
+    const f = fitMap[lid];
+    const q = qaMap[lid];
+    if (currentFilter === 'issues') return !!l.review_blocking || (f && f.status === "SIG'MADI") || !!q || !!outlierMap[lid] || !!(dqaByLine[lid]?.length) || staleSet.has(lid);
     if (currentFilter === 'thought') return (l.fx === 'thought') || (l.fx === 'cinema_room') || (l.fx === 'cinema_far') || (l.reverb_wet && l.reverb_wet > 0.06);
     return true;
   });
@@ -1561,19 +1691,22 @@ function renderLines() {
     const lid = String(l.id);
     const fit = fitMap[lid];
     const qa = qaMap[lid];
+    const dqaList = dqaByLine[lid] || [];
     const outl = outlierMap[lid];
     const col = getSpkColor(l.speaker);
     const spkDisp = getSpkDisplayName(l.speaker);
+    const isLocked = !!(currentProj.locked_speakers && currentProj.locked_speakers[l.speaker]);
     const srcText = l.ru || l.ja || l.src || l.en || '';
     const elTags = l.emotion?.el_tags || '';
     const fx = l.fx || 'studio';
     const defWet = fx === 'thought' ? 0.16 : fx === 'cinema_far' ? 0.16 : fx === 'cinema_room' ? 0.10 : fx === 'cinema_close' ? 0.045 : fx === 'pa' ? 0.14 : fx === 'video' ? 0.08 : 0;
     const revPct = Math.round((l.reverb_wet !== undefined && l.reverb_wet !== null ? l.reverb_wet : defWet) * 100);
-    const hasIssue = (fit && fit.status === "SIG'MADI") || !!qa || !!outl;
+    const hasIssue = !!l.review_blocking || (fit && fit.status === "SIG'MADI") || !!qa || !!outl || dqaList.length > 0;
     const isPlaying = activePlayingLineId === lid;
     const isSel = selectedLineId === lid;
     const isAdvOpen = expandedCards.has(lid);
     const isSts = (currentProj.sts_overrides || []).includes(lid);
+    const isStale = (currentProj.stale_tts || []).includes(lid);
     const isRecNow = stsRecState && stsRecState.lid === lid;
 
     return `
@@ -1584,8 +1717,13 @@ function renderLines() {
           <button class="spk-name-btn" onclick="event.stopPropagation();renameSpeakerPrompt('${escapeAttr(l.speaker)}')" title="Personaj nomini o'zgartirish (Rename)">
             ${escapeHtml(spkDisp)}
           </button>
+          <button class="lock-btn ${isLocked ? 'locked' : ''}" onclick="event.stopPropagation();toggleVoiceLock('${escapeAttr(l.speaker)}')" title="${isLocked ? 'Voice Lock yoqiq (serial va keyingi dublyajlarda shu ovoz saqlanadi) — ochish uchun bosing' : 'Voice Lock: bu personaj ovozini qulflash'}">
+            ${isLocked ? '🔒' : '🔓'}
+          </button>
           <span style="font-size:11px;color:var(--fg-muted);font-weight:500;">#${lid}</span>
           ${isSts ? `<span class="badge ok" title="Jonli mikrofon ijrosi (Speech-to-Speech)">🎙️ STS</span>` : ''}
+          ${isStale ? `<span class="badge warn" title="Matn, emotsiya yoki ovoz o'zgargan — Generate Audio bosing">⚠️ Audio eskirgan</span>` : ''}
+          ${dqaList.map(di => `<span class="badge ${di.severity==='error'?'err':'warn'}" title="${escapeAttr(di.detail||'')}">${di.severity==='error'?'🔴':'🟠'} ${escapeHtml(di.title||di.code)}</span>`).slice(0, 2).join('')}
           <span class="badge live" id="live_${lid}" style="display:${isPlaying ? 'inline-flex' : 'none'};">
             <span class="eq-bars"><i></i><i></i><i></i></span>
           </span>
@@ -1594,6 +1732,8 @@ function renderLines() {
         <div class="card-meta-right">
           <button class="ts-chip" onclick="event.stopPropagation();seekTo(${l.start})" title="Shu vaqtga o'tish">${fmtTime(l.start)} – ${fmtTime(l.end)}</button>
           ${fit ? `<span class="badge ${fit.status==="SIG'MADI"?'err':fit.atempo>1.01?'warn':'ok'}">${fit.status==="SIG'MADI"?"Sig'madi":fit.atempo>1.01?fit.atempo+'x':"Sig'di"}</span>` : ''}
+          ${l.review_blocking ? `<span class="badge err" title="${escapeAttr(l.review_reason||'')}">Tahrir kerak</span>` : ''}
+          ${l.uz_review ? `<span class="badge" title="${escapeAttr(l.uz_review.reason||'')}">${escapeHtml(l.uz_review.model)} · ${escapeHtml(l.selected_candidate||'')}</span>` : ''}
           ${qa ? `<span class="badge err" title="${escapeAttr((qa.flags||[]).join(', '))}">QA</span>` : ''}
           ${outl ? `<span class="badge warn" title="Asl ovoz ${outl.line_f0_hz} Hz">${escapeHtml(outl.detected_label)}</span>` : ''}
           <button class="ghost sm" onclick="event.stopPropagation();toggleAdv('${lid}')" title="FX, Talaffuz, Vaqt sozlamalari">
@@ -2627,13 +2767,18 @@ async function saveLine(lid, silent = false) {
   const localLine = (currentProj.script.lines || []).find(x => String(x.id) === String(lid));
   if (localLine) {
     const spkChanged = localLine.speaker !== payload.speaker;
+    const saved = (await r.json()).line || {};
+    const reviewChanged = !!localLine.review_blocking !== !!saved.review_blocking;
+    localLine.review_blocking = saved.review_blocking;
+    localLine.uz_review = saved.uz_review;
+    localLine.review_reason = saved.review_reason;
     Object.assign(localLine, {
       uz: payload.uz, tts_text: payload.tts_text, speaker: payload.speaker,
       fx: payload.fx, reverb_wet: payload.reverb_wet,
       start: payload.start, end: payload.end, max_end: payload.max_end,
     });
     localLine.emotion = { ...(localLine.emotion || {}), el_tags: payload.el_tags };
-    if (spkChanged) { buildSpeakerColors(); renderLines(); }
+    if (spkChanged || reviewChanged) { buildSpeakerColors(); renderLines(); }
     renderTimeline();
   }
   if (!silent) toast(`#${lid}-qator saqlandi.`);
@@ -2757,6 +2902,7 @@ async function regenLine(lid) {
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'Xato');
     currentProj.sts_overrides = (currentProj.sts_overrides || []).filter(x => x !== String(lid));
+    currentProj.stale_tts = (currentProj.stale_tts || []).filter(x => x !== String(lid));
     toast(`#${lid}-qator qayta generatsiya qilindi (${d.manifest?.seconds || '?'}s)`);
     playLine('tts', lid);
     loadStatus();
@@ -2834,6 +2980,7 @@ async function runRemix() {
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
         max_tempo: parseFloat(document.getElementById('mixMaxTempo').value || '1.20'),
+        mix_preset: (document.getElementById('mixPreset') && document.getElementById('mixPreset').value) || 'balanced',
         keep_nonverbal: document.getElementById('mixKeepNv').checked,
         studio_fx: true,
       })
@@ -2850,16 +2997,21 @@ async function runRemix() {
   }
 }
 
-async function runQa() {
+async function runQa(fastOnly = false) {
   const btn = document.getElementById('btnQa');
   const oldHtml = btn.innerHTML;
-  btn.disabled = true; btn.textContent = 'Tekshirilmoqda...';
+  btn.disabled = true; btn.textContent = fastOnly ? 'Tez QA...' : 'Tekshirilmoqda...';
   try {
-    const r = await fetch(`/api/projects/${currentProj.id}/qa`, { method: 'POST' });
+    const r = await fetch(`/api/projects/${currentProj.id}/qa`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fast: !!fastOnly }),
+    });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'QA xatosi');
-    const n = (d.report?.stt_issues || []).length;
-    toast(`Avto-QA yakunlandi: ${n} ta muammoli qator topildi.`);
+    const dq = d.report?.director_qa || {};
+    const sttN = (d.report?.stt_issues || []).length;
+    toast(`Rejissyor QA: ${dq.score ?? '?'} / 100 (🔴 ${dq.errors || 0} xato, 🟠 ${dq.warnings || 0} ogohlantirish${fastOnly ? '' : `, STT: ${sttN}`})`, 5500);
     await openProject(currentProj.id);
   } catch (e) {
     toast(`QA xatosi: ${e.message}`, 5000);
@@ -2898,7 +3050,9 @@ async function submitUpload() {
   btn.disabled = true; btn.textContent = 'Yuklanmoqda...';
   try {
     const fd = new FormData();
+    fd.append('av_mode', document.getElementById('upAV').value);
     fd.append('source_lang', document.getElementById('upLang').value);
+    fd.append('translation_model', document.getElementById('upTrModel').value);
     fd.append('tts_workers', document.getElementById('upWorkers').value);
     fd.append('auto_clone', document.getElementById('upClone').checked ? 'true' : 'false');
     fd.append('ephemeral_clones', document.getElementById('upEphemeral').checked ? 'true' : 'false');
@@ -2970,8 +3124,8 @@ es.addEventListener('job_update', e => {
   const idx = (cachedStatus.jobs || []).findIndex(x => x.job_id === j.job_id);
   if (idx >= 0) cachedStatus.jobs[idx] = j; else (cachedStatus.jobs = cachedStatus.jobs || []).unshift(j);
   renderBatchJobs(cachedStatus.jobs);
-  if (j.status === 'ready') {
-    toast(`"${j.title}" dublyaji tayyor!`);
+  if (j.status === 'ready' || j.status === 'needs_review') {
+    toast(j.status === 'ready' ? `"${j.title}" dublyaji tayyor!` : `"${j.title}" uchun TTS oldidan kasting ko'rigi kerak!`);
     loadProjects();
     loadStatus();
   }
@@ -2980,5 +3134,46 @@ es.addEventListener('job_update', e => {
 loadStatus();
 loadProjects();
 </script>
+<style>
+#rvDialog{width:min(900px,92vw);max-height:90vh;overflow:auto;background:var(--bg);color:inherit;border:1px solid var(--border);border-radius:16px;padding:20px;font-size:14px}
+#rvDialog::backdrop{background:#060811a6}
+#rvDialog :is(button,input,select){margin:4px 5px 3px 0;max-width:100%}
+#rvDialog section{border-top:1px solid var(--border);padding:12px 0}
+#rvDialog [hidden]{display:none!important}
+#rvDialog .framePair{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+#rvDialog .framePair figure{flex:1 1 250px;max-width:410px;margin:0}
+#rvDialog .still{position:relative;background:#000;aspect-ratio:16/9}
+#rvDialog .still video{width:100%;height:100%;object-fit:contain}
+#rvDialog .still span{position:absolute;outline:2px dashed #ffcd71}
+#rvDialog .framePair figcaption{margin:4px 0;color:#ddd}
+#rvRows{max-height:45vh;overflow:auto}
+#rvDialog input{width:62px}
+#rvPlan{white-space:pre-wrap;max-height:15vh;overflow:auto;margin:8px 0}
+#rvAudio{width:100%;height:36px}
+</style>
+<dialog id="rvDialog" aria-label="Dublyaj nazorati">
+<form method="dialog" style="float:right"><button>Yopish</button></form>
+<h3>Yuz, ovoz va A/B tinglov</h3>
+<label>Faqat hisoblash
+<select id="rvMode">
+<option value="mix_only">Faqat miks</option>
+<option value="voice_swap">Ovozni almashtirish</option>
+<option value="reanalyze_from_asr">ASR’dan qayta tahlil</option>
+<option value="full_fresh">To‘liq yangi tahlil</option>
+</select></label>
+<div id="rvPlan"></div>
+<div id="rvControls"><select id="rvTab" aria-label="Tekshiruv turi">
+<option value="director">Yuz, ovoz va ijro</option><option value="reactions">Reaksiyalar</option><option value="cast">Ovozlar</option><option value="timing">Olomon va vaqt</option>
+</select></div>
+<div id="rvAV" hidden>
+<select id="rvAVMode"><option value="live">Kino · yuz va ovoz</option><option value="audio">Animatsiya · faqat ovoz</option><option value="reuse">WAV tahlilini yangilash</option></select>
+<select id="rvFilter"><option value="takes">Yozuvi bor</option><option value="cast">Kasting</option><option value="style">Ijro va vaqt</option><option value="all">Hammasi</option></select>
+<div id="rvSummary" style="margin-top:10px"></div>
+</div>
+<p id="rvHint">B tinglovda avvalgi dialog saqlanadi. Faqat fon va reaksiyalar yangilanadi. Qo‘lda saqlangan bo‘lakda asl nutq yo‘qligini tekshiring.</p>
+<audio controls id="rvAudio"></audio>
+<p id="rvStatus" role="status"></p><div id="rvRows"></div>
+</dialog>
+<script src="/review.js"></script>
 </body>
 </html>

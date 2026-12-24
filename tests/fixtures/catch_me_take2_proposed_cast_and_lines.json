@@ -1,0 +1,308 @@
+{
+  "project": "catch_me_uzbank_take2",
+  "mode": "dry_run_proposal_only",
+  "active_files_modified": false,
+  "paid_api_calls": 0,
+  "av_status": "av_not_run",
+  "verified": false,
+  "verification_note": "work/catch_me_uzbank_take2 da av_review.json va auto_cast_report.json mavjud emas (AV_NOT_RUN). Barcha takliflar oflayn dry-run bo'lib, faol script.json, voices.json va audio fayllarga yozilmagan; relizdan oldin qo'lda ko'rik va tinglov talab qilinadi.",
+  "proposed_casting": {
+    "speaker_1": {
+      "character_name": "Yo‘lakdagi qiz",
+      "line_ids": ["2", "4"],
+      "time_span_s": [2.52, 5.36],
+      "current": {
+        "voice_id": "oyok9vPOzSqmPaxjxGyJ",
+        "voice_name": "UzBank_female_young",
+        "archetype": "female_young",
+        "status": "RETIRED_VOICE"
+      },
+      "age_evidence": {
+        "age_band": "young",
+        "evidence_level": "high",
+        "av_status": "av_not_run",
+        "verified": false,
+        "signals": ["character_role: Yo‘lakdagi qiz -> young"]
+      },
+      "proposed": {
+        "voice_id": "BgBUvd6NrJOKcL6YNy4g",
+        "voice_name": "UzBank_dub_female_young_1",
+        "archetype": "female_young",
+        "voice_age_band": "young"
+      },
+      "scene_conflict_check": {
+        "has_direct_overlap": false,
+        "nearest_same_voice_speaker": "speaker_3",
+        "nearest_gap_s": 14.26,
+        "note": "speaker_1 (yo'lak, 2.52-5.36s) va speaker_3 (sinf, 19.62-37.14s) orasida 14.26s va sahna almashinuvi bor; 18s yaqinlik oynasiga tushgani uchun ko'rikda qayd etiladi."
+      },
+      "needs_review": true,
+      "reason": "Retired UzBank_female_young (oyok9vPOzSqmPaxjxGyJ) faol UzBank_dub_female_young_1 ga almashtiriladi; eski keshlangan audio oflayn tinglash/remiks uchun saqlanadi."
+    },
+    "speaker_6": {
+      "character_name": "O‘quvchi qiz",
+      "line_ids": ["32"],
+      "time_span_s": [67.86, 68.78],
+      "current": {
+        "voice_id": "oyok9vPOzSqmPaxjxGyJ",
+        "voice_name": "UzBank_female_young",
+        "archetype": "female_young",
+        "status": "RETIRED_VOICE"
+      },
+      "age_evidence": {
+        "age_band": "young",
+        "evidence_level": "high",
+        "av_status": "av_not_run",
+        "verified": false,
+        "signals": ["character_role: O‘quvchi qiz -> young"]
+      },
+      "proposed": {
+        "voice_id": "BgBUvd6NrJOKcL6YNy4g",
+        "voice_name": "UzBank_dub_female_young_1",
+        "archetype": "female_young",
+        "voice_age_band": "young"
+      },
+      "scene_conflict_check": {
+        "has_direct_overlap": false,
+        "nearest_same_voice_speaker": "speaker_3",
+        "nearest_gap_s": 30.72,
+        "note": "speaker_3 (37.14s) dan 30.72s keyin va speaker_8 (97.18s) dan 28.40s oldin — sahna to'qnashuvi yo'q."
+      },
+      "needs_review": true,
+      "reason": "Retired UzBank_female_young faol UzBank_dub_female_young_1 ga almashtiriladi (AV_NOT_RUN sabab verified=false)."
+    },
+    "speaker_8": {
+      "character_name": "O‘rinbosar muallima",
+      "line_ids": ["40", "41", "42", "46", "47", "48", "49", "50"],
+      "time_span_s": [97.18, 122.7],
+      "current": {
+        "voice_id": "HFR5wbmYTYP6fhDb1BHG",
+        "voice_name": "UzBank_female_studio",
+        "sample_file": "voice_bank_samples/studio_female_1.mp3",
+        "archetype": "female_mid",
+        "voice_age_band": "young_adult",
+        "status": "AGE_CAST_MISMATCH"
+      },
+      "age_evidence": {
+        "age_band": "mature_adult",
+        "evidence_level": "high",
+        "av_status": "av_not_run",
+        "verified": false,
+        "signals": [
+          "dialogue_age_cue (#48): 'a woman my age' / 'Shu yoshimda' -> mature_adult",
+          "character_role: O‘rinbosar muallima / sub for Roberta -> adult/mature_adult",
+          "f0_weak (255-363Hz): zaif signal, yosh/rol dalilini bekor qilmaydi"
+        ]
+      },
+      "blocked_voices": [
+        {"voice_id": "oyok9vPOzSqmPaxjxGyJ", "voice_name": "UzBank_female_young", "reason": "retired"},
+        {"voice_id": "BgBUvd6NrJOKcL6YNy4g", "voice_name": "UzBank_dub_female_young_1", "reason": "young_blocked_for_mature_adult"},
+        {"voice_id": "HFR5wbmYTYP6fhDb1BHG", "voice_name": "UzBank_female_studio", "reason": "young_adult_too_young_for_mature_adult"}
+      ],
+      "proposed": {
+        "voice_id": "kKlD8o1eNHDvE6cDap6N",
+        "voice_name": "UzBank_dub_female_1",
+        "archetype": "female_mid",
+        "voice_age_band": "adult",
+        "age_fit_status": "adult_backup_for_mature"
+      },
+      "scene_conflict_check": {
+        "vs_speaker_10_paula": {
+          "speaker_8_end_s": 122.7,
+          "speaker_10_starts_s": [136.24, 205.12],
+          "min_gap_s": 13.54,
+          "within_18s_window": true,
+          "direct_audio_overlap": false,
+          "intervening_scene_lines": ["51", "54"],
+          "note": "speaker_8 (#50, 122.70s, sinf) va Paula speaker_10 (#56, 136.24s, direktor xonasi) boshqa sahnada va o'rtada Direktor #51/#54 gapiradi (audio kesishmaydi), ammo 13.54s < 18s yaqinlik oynasida bo'lgani uchun ko'rik kerak. Bankda yagona katta ayol ovozi UzBank_dub_female_1 bo'lgani uchun yetuk ayolni yosh ovozga tushirish taqiqlanadi."
+        },
+        "vs_speaker_12_davenport": {
+          "speaker_8_end_s": 122.7,
+          "speaker_12_span_s": [170.1, 171.78],
+          "min_gap_s": 47.4,
+          "within_18s_window": false,
+          "direct_audio_overlap": false,
+          "note": "47.40s masofa — butunlay boshqa sahna, ziddiyat yo'q."
+        }
+      },
+      "needs_review": true,
+      "reason": "UzBank_female_studio (studio_female_1.mp3, young_adult) katta yoshli o'rinbosar muallima uchun juda yosh eshitiladi. Eng mos katta ayol ovozi UzBank_dub_female_1 (adult_backup_for_mature) taklif qilinadi; Paula (13.54s narida) bilan sahna almashinuvi va aniq keksa ayol tembri yo'qligi sabab qo'lda eshitib tasdiqlash kerak."
+    },
+    "speaker_10": {
+      "character_name": "Paula Abagnale",
+      "line_ids": ["56", "82"],
+      "time_span_s": [136.24, 205.84],
+      "current": {
+        "voice_id": "kKlD8o1eNHDvE6cDap6N",
+        "voice_name": "UzBank_dub_female_1",
+        "archetype": "female_mid",
+        "voice_age_band": "adult"
+      },
+      "age_evidence": {
+        "age_band": "unknown",
+        "evidence_level": "low",
+        "av_status": "av_not_run",
+        "verified": false,
+        "note": "Take2 ssenariy matnida ('He what?', 'You're Frankie.') va AV_NOT_RUN holatida yosh/ona roli avtomatik tasdiqlanmagan (UNKNOWN_AGE / LOW_AGE_EVIDENCE)."
+      },
+      "proposed": {
+        "voice_id": "kKlD8o1eNHDvE6cDap6N",
+        "voice_name": "UzBank_dub_female_1",
+        "archetype": "female_mid",
+        "keep_current_with_review": true
+      },
+      "scene_conflict_check": {
+        "vs_speaker_8": {"min_gap_s": 13.54, "different_scene": true, "needs_review": true},
+        "vs_speaker_12": {"min_gap_s": 33.34, "different_scene": true, "needs_review": false}
+      },
+      "needs_review": true,
+      "reason": "UzBank_dub_female_1 saqlanadi; speaker_8 bilan 13.54s sahna chegarasi va AV_NOT_RUN/UNKNOWN_AGE sabab qo'lda ko'rik kerak."
+    },
+    "speaker_12": {
+      "character_name": "Devenport xonim",
+      "line_ids": ["67", "68"],
+      "time_span_s": [170.1, 171.78],
+      "current": {
+        "voice_id": "HFR5wbmYTYP6fhDb1BHG",
+        "voice_name": "UzBank_female_studio",
+        "archetype": "female_mid",
+        "voice_age_band": "young_adult",
+        "status": "youthful_backup_review"
+      },
+      "age_evidence": {
+        "age_band": "adult",
+        "evidence_level": "high",
+        "av_status": "av_not_run",
+        "verified": false,
+        "signals": ["character_role: Devenport xonim -> adult"]
+      },
+      "proposed": {
+        "voice_id": "kKlD8o1eNHDvE6cDap6N",
+        "voice_name": "UzBank_dub_female_1",
+        "archetype": "female_mid",
+        "voice_age_band": "adult"
+      },
+      "scene_conflict_check": {
+        "vs_speaker_8": {"min_gap_s": 47.4, "within_18s_window": false},
+        "vs_speaker_10": {"min_gap_s": 33.34, "within_18s_window": false},
+        "vs_speaker_11_same_scene": {"partner_voice": "UzBank_dub_female_young_1", "collision": false}
+      },
+      "needs_review": true,
+      "reason": "Devenport xonim uchun UzBank_dub_female_1 (adult) hech bir boshqa katta ayol bilan sahna to'qnashuvisiz (47.4s / 33.3s) mos tushadi; AV_NOT_RUN sabab qo'lda tasdiqlash kerak."
+    }
+  },
+  "proposed_line_corrections": [
+    {
+      "id": "2",
+      "speaker": "speaker_1",
+      "prev_context": {"id": "1", "speaker": "speaker_0", "src": "Excuse me.", "uz": "Kechirasiz."},
+      "src": "Oh, yeah?",
+      "start": 2.52,
+      "end": 2.84,
+      "max_end": 2.98,
+      "avail_s": 0.46,
+      "short_response_kind": "address_acknowledgment",
+      "current": {
+        "uz": "Ha?",
+        "tts_text": "Ha?",
+        "el_tags": "[curious]",
+        "voice_name": "UzBank_female_young (RETIRED)"
+      },
+      "proposed": {
+        "uz": "Labbay?",
+        "tts_text": "Labbay?",
+        "el_tags": "[casual]",
+        "voice_name": "UzBank_dub_female_young_1"
+      },
+      "rejected_alternative": {
+        "uz": "Ha, eshitaman.",
+        "reason": "5 bo'g'in (~0.95s+) — 0.46s oyna uchun uzun; faqat >=0.95s bo'sh vaqtda ishlatiladi."
+      },
+      "reason": "'Excuse me.' -> 'Oh, yeah?' murojaatga e'tibor javobi. '[curious] Ha?' aspiratsiya/nafasli 'hhh' berib qo'yadi; 'Labbay?' aniq undoshli va 0.46s oynaga sig'adi.",
+      "needs_review": true
+    },
+    {
+      "id": "70",
+      "speaker": "speaker_11",
+      "prev_context": {"id": "69", "speaker": "speaker_0", "src": "Hey.", "uz": "Hoy."},
+      "src": "Yes?",
+      "start": 174.1,
+      "end": 174.44,
+      "max_end": 175.04,
+      "avail_s": 0.94,
+      "short_response_kind": "address_acknowledgment",
+      "current": {
+        "uz": "Ha?",
+        "tts_text": "Ha?",
+        "el_tags": "[curious]"
+      },
+      "proposed": {
+        "uz": "Labbay?",
+        "tts_text": "Labbay?",
+        "el_tags": "[casual]"
+      },
+      "optional_longer_if_desired": {
+        "uz": "Ha, eshitaman.",
+        "note": "0.94s chegara (0.95s chegarasiga yaqin) — 'Labbay?' xavfsizroq va tabiiyroq."
+      },
+      "reason": "'Hey.' -> 'Yes?' murojaatga javob; mo'rt '[curious] Ha?' o'rniga 'Labbay?' va '[casual]' tavsiya etiladi.",
+      "needs_review": true
+    }
+  ],
+  "preserved_short_responses_no_blanket_labbay": [
+    {
+      "id": "4",
+      "speaker": "speaker_1",
+      "src": "Yeah, it's-",
+      "uz": "Ha, ana...",
+      "short_response_kind": "interrupted_direction",
+      "decision": "preserve",
+      "reason": "Uzilgan yo'nalish ko'rsatmasi — 'Labbay' qilinmaydi."
+    },
+    {
+      "id": "19",
+      "speaker": "speaker_3",
+      "src": "No.",
+      "uz": "Yo'q!",
+      "short_response_kind": "negative_refusal",
+      "decision": "preserve",
+      "reason": "Inkor javob — 'Labbay' qilinmaydi."
+    },
+    {
+      "id": "72",
+      "speaker": "speaker_11",
+      "src": "What?",
+      "uz": "Nima?",
+      "short_response_kind": "clarification_question",
+      "decision": "preserve",
+      "reason": "Buyruqdan ('Buklab qo'y.') keyingi aniqlashtiruvchi savol — 'Labbay' qilinmaydi."
+    },
+    {
+      "id": "77",
+      "speaker": "speaker_0",
+      "src": "Yeah.",
+      "uz": "Ha.",
+      "short_response_kind": "confirming_agreement",
+      "decision": "preserve",
+      "reason": "Tasdiq/kinoyali rozilik — 'Labbay' qilinmaydi."
+    },
+    {
+      "id": "81",
+      "speaker": "speaker_13",
+      "src": "Yeah.",
+      "uz": "Ha.",
+      "short_response_kind": "confirming_agreement",
+      "decision": "preserve",
+      "reason": "Tasdiq javobi — 'Labbay' qilinmaydi."
+    },
+    {
+      "id": "82",
+      "speaker": "speaker_10",
+      "src": "You're Frankie.",
+      "uz": "Frenki.",
+      "short_response_kind": "proper_name_or_call",
+      "decision": "preserve",
+      "reason": "Personaj ismi — 'Labbay' qilinmaydi."
+    }
+  ]
+}

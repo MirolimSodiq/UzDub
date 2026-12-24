@@ -1,11 +1,14 @@
 # Secrets & local OS files
 .env
 *.env
-.DS_Store
+*.DS_Store
 __pycache__/
 *.py[cod]
+*.bak
+*.fcproj
 
 # Virtual environments, weights & heavy media
+.runtime
 envs/
 models/
 work/
@@ -14,7 +17,10 @@ output/
 audio_tests/
 dataset/
 dataset.zip
+raw_audio_queue*/
 voice_bank_samples/_clean/
+voice_bank_samples/Auto-Save/
+voice_bank_samples/uzbank_movies*/
 
 # Binary media & model checkpoints (keep markdown docs in voice_bank_samples/)
 *.mp4
@@ -22,6 +28,9 @@ voice_bank_samples/_clean/
 *.mov
 *.wav
 *.mp3
+*.m4a
+*.opus
+*.webm
 *.flac
 *.ogg
 *.pt

@@ -11,8 +11,13 @@ from pathlib import Path
 import requests
 
 ROOT = Path(__file__).resolve().parent.parent
+if __package__:
+    from . import pipeline_state as ps
+else:
+    import pipeline_state as ps
 
 def load_env() -> str:
+    ps.guard_network_call("voice_service")
     env_file = ROOT / ".env"
     if env_file.exists():
         for line in env_file.read_text(encoding="utf-8").splitlines():
@@ -26,6 +31,7 @@ def load_env() -> str:
 
 
 def get_existing_clones(api_key: str) -> dict[str, str]:
+    ps.guard_network_call("voice_service")
     headers = {"xi-api-key": api_key}
     r = requests.get("https://api.elevenlabs.io/v1/voices", headers=headers)
     if r.status_code != 200:
@@ -39,6 +45,7 @@ def get_existing_clones(api_key: str) -> dict[str, str]:
 
 
 def create_clone(api_key: str, name: str, audio_file: Path, description: str = "") -> str:
+    ps.guard_network_call("voice_service")
     headers = {"xi-api-key": api_key}
     data = {
         "name": name,

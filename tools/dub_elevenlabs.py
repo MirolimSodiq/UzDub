@@ -26,6 +26,10 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+if __package__:
+    from . import pipeline_state as ps
+else:
+    import pipeline_state as ps
 
 
 def log(msg: str) -> None:
@@ -33,6 +37,7 @@ def log(msg: str) -> None:
 
 
 def load_env() -> str:
+    ps.guard_network_call("voice_service")
     """ELEVENLABS_API_KEY ni .env dan yoki muhitdan o'qish."""
     env_file = ROOT / ".env"
     if env_file.exists():
@@ -53,6 +58,7 @@ def api_request(url: str, method: str = "GET", headers: dict | None = None,
         hdrs["Content-Type"] = content_type
     req = urllib.request.Request(url, data=data, headers=hdrs, method=method)
     try:
+        ps.guard_network_call("voice_service")
         with urllib.request.urlopen(req, timeout=180) as resp:
             resp_headers = dict(resp.headers)
             return resp.status, resp.read(), resp_headers
