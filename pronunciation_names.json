@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "language": "uz",
+  "description": "TTS uchun o'zbekcha fonetik ism va atamalar. Subtitr matni o'zgarmaydi.",
+  "entries": [
+    {"match": "Captain America", "tts": "Kapitan Amerika", "ipa": "kɑpitɑn ɑmeɾikɑ"},
+    {"match": "Steve Rogers", "tts": "Stiv Rojers", "ipa": "stiv ɾoʒeɾs"},
+    {"match": "Rogers", "tts": "Rojers", "ipa": "ɾoʒeɾs"},
+    {"match": "Peggy Carter", "tts": "Peggi Karter", "ipa": "pegi kɑɾteɾ"},
+    {"match": "Agent Carter", "tts": "Agent Karter", "ipa": "ɑʒent kɑɾteɾ"},
+    {"match": "Carter", "tts": "Karter", "ipa": "kɑɾteɾ"},
+    {"match": "Gilmore Hodge", "tts": "Gilmor Hodj", "ipa": "gilmor hodʒ"},
+    {"match": "Gilmore", "tts": "Gilmor", "ipa": "gilmor"},
+    {"match": "Hodge", "tts": "Hodj", "ipa": "hodʒ"},
+    {"match": "Turing", "tts": "Tyuring", "ipa": "tjuɾiŋ"},
+    {"match": "Colonel Phillips", "tts": "Polkovnik Filips", "ipa": "polkovnik filips"},
+    {"match": "Phillips", "tts": "Filips", "ipa": "filips"},
+    {"match": "Erskine", "tts": "Erskin", "ipa": "eɾskin"},
+    {"match": "Bucky Barnes", "tts": "Bakki Barns", "ipa": "bɑki bɑɾns"},
+    {"match": "Barnes", "tts": "Barns", "ipa": "bɑɾns"},
+    {"match": "Brooklyn", "tts": "Bruklin", "ipa": "bɾuklin"},
+    {"match": "Hydra", "tts": "Gidra", "ipa": "gidɾɑ"}
+  ]
+}

@@ -53,7 +53,7 @@ MIN_ACTIVE_RATIO = 0.50
 MIN_CPS = 5.5
 MAX_CPS = 22.0
 ASR_MODEL = "islomov/rubaistt_v2_medium"
-ASR_BATCH_SIZE = 4           # Safe on T4 15GB (~3.5 GB VRAM, zero OOM!)
+ASR_BATCH_SIZE = 16 if (torch.cuda.is_available() and torch.cuda.get_device_properties(0).total_memory >= 20 * 1024**3) else 4
 
 HP_SOS = butter(4, 70.0 / (TARGET_SR / 2.0), btype="highpass", output="sos")
 
@@ -427,8 +427,11 @@ def process_single_video(
     raw_wav, yt_info = download_youtube_audio(vid, clean_url, v_work, cookies_path=cookies_path)
     print(f"  Title: {yt_info.get('title', vid)} | Raw duration: {yt_info.get('duration', 0)/60:.1f} min", flush=True)
 
-    # 2. Chunked Demucs vocal separation
+    # 2. Chunked Demucs vocal separation (offload Whisper to CPU first to prevent VRAM OOM)
     device = "cuda" if torch.cuda.is_available() else "cpu"
+    if device == "cuda" and asr_pipe is not None:
+        asr_pipe.model.to("cpu")
+        torch.cuda.empty_cache()
     vocals_24k = separate_vocals_chunked(raw_wav, v_work, device=device)
     raw_wav.unlink(missing_ok=True)
 
@@ -462,6 +465,8 @@ def process_single_video(
     # 5. Batched Uzbek Whisper ASR + Hallucination/CPS Filter
     kept_rows = []
     if candidates:
+        if torch.cuda.is_available() and asr_pipe is not None:
+            asr_pipe.model.to("cuda:0")
         print(f"  [Whisper ASR] Transcribing {len(candidates)} clips in batches of {ASR_BATCH_SIZE}...", flush=True)
         asr_inputs = [{"raw": c[1], "sampling_rate": ASR_SR} for c in candidates]
         asr_results = []

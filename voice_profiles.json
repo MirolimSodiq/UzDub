@@ -1,0 +1,260 @@
+{
+  "version": "voice-2.2.1",
+  "profiles": {
+    "7f0122E1v2y4KrVwxChm": {
+      "name": "UzBank_dub_bass_1",
+      "source": "movie_dub",
+      "counts": {
+        "ordinary": 1
+      },
+      "source_pitch": 100.7,
+      "sample_variable": false,
+      "normal_db": null,
+      "normal_f0": null,
+      "strong_delta_db": null,
+      "normal_breath": null,
+      "normal_voiced": null,
+      "cautious": false,
+      "calibration": "sample_only"
+    },
+    "pKo3ZBYb43bNEwjkNIex": {
+      "name": "UzBank_dub_deep_1",
+      "source": "movie_dub",
+      "counts": {
+        "strong": 1
+      },
+      "source_pitch": 111.8,
+      "sample_variable": false,
+      "normal_db": null,
+      "normal_f0": null,
+      "strong_delta_db": null,
+      "normal_breath": null,
+      "normal_voiced": null,
+      "cautious": false,
+      "calibration": "sample_only"
+    },
+    "7pjiIT3cbThW2iWYE6mE": {
+      "name": "UzBank_dub_bass_2",
+      "source": "movie_dub",
+      "counts": {
+        "ordinary": 3,
+        "strong": 2
+      },
+      "source_pitch": 118.2,
+      "sample_variable": false,
+      "normal_db": null,
+      "normal_f0": null,
+      "strong_delta_db": null,
+      "normal_breath": null,
+      "normal_voiced": null,
+      "cautious": false,
+      "calibration": "sample_only"
+    },
+    "M0kunWcOnBzQqtBp3idy": {
+      "name": "UzBank_male_bass",
+      "source": "studio",
+      "counts": {
+        "soft": 12,
+        "strong": 9,
+        "ordinary": 1
+      },
+      "source_pitch": 133.2,
+      "sample_variable": true,
+      "normal_db": null,
+      "normal_f0": null,
+      "strong_delta_db": null,
+      "normal_breath": null,
+      "normal_voiced": null,
+      "cautious": true,
+      "calibration": "sample_only"
+    },
+    "5Xe2KtmCBgJ1wLkaQIzE": {
+      "name": "UzBank_male_deep",
+      "source": "studio",
+      "counts": {
+        "ordinary": 6,
+        "strong": 6,
+        "soft": 4
+      },
+      "source_pitch": 86.4,
+      "sample_variable": false,
+      "normal_db": -20.13,
+      "normal_f0": 165.05,
+      "strong_delta_db": 1.52,
+      "normal_breath": 0.092,
+      "normal_voiced": 0.473,
+      "cautious": false,
+      "calibration": "observed"
+    },
+    "B3aVpaxJ1HacV5ek1xUs": {
+      "name": "UzBank_dub_mid_1",
+      "source": "movie_dub",
+      "counts": {
+        "soft": 2
+      },
+      "source_pitch": 143.2,
+      "sample_variable": true,
+      "normal_db": null,
+      "normal_f0": null,
+      "strong_delta_db": null,
+      "normal_breath": null,
+      "normal_voiced": null,
+      "cautious": true,
+      "calibration": "sample_only"
+    },
+    "seHxv0pcHSGA9vPdEe7w": {
+      "name": "UzBank_dub_mid_2",
+      "source": "movie_dub",
+      "counts": {
+        "strong": 8,
+        "ordinary": 6
+      },
+      "source_pitch": 158.1,
+      "sample_variable": false,
+      "normal_db": -16.84,
+      "normal_f0": 197.35,
+      "strong_delta_db": 1.37,
+      "normal_breath": 0.062,
+      "normal_voiced": 0.673,
+      "cautious": false,
+      "calibration": "observed"
+    },
+    "9ADaIoo3OFXAY6ZTTq4Q": {
+      "name": "UzBank_dub_young_1",
+      "source": "movie_dub",
+      "counts": {
+        "soft": 11,
+        "strong": 8,
+        "ordinary": 1
+      },
+      "source_pitch": 257.9,
+      "sample_variable": true,
+      "normal_db": null,
+      "normal_f0": null,
+      "strong_delta_db": null,
+      "normal_breath": null,
+      "normal_voiced": null,
+      "cautious": true,
+      "calibration": "sample_only"
+    },
+    "ViORF5JjXxAoC9DDiOqb": {
+      "name": "UzBank_user_mid",
+      "source": "studio",
+      "counts": {
+        "ordinary": 16,
+        "strong": 16,
+        "soft": 3
+      },
+      "source_pitch": 191.6,
+      "sample_variable": true,
+      "normal_db": -26.195,
+      "normal_f0": 216.9,
+      "strong_delta_db": 5.75,
+      "normal_breath": 0.099,
+      "normal_voiced": 0.707,
+      "cautious": true,
+      "calibration": "observed"
+    },
+    "kKlD8o1eNHDvE6cDap6N": {
+      "name": "UzBank_dub_female_1",
+      "source": "movie_dub",
+      "counts": {
+        "ordinary": 1,
+        "strong": 4,
+        "soft": 1
+      },
+      "source_pitch": 190.9,
+      "sample_variable": true,
+      "normal_db": null,
+      "normal_f0": null,
+      "strong_delta_db": null,
+      "normal_breath": null,
+      "normal_voiced": null,
+      "cautious": true,
+      "calibration": "sample_only"
+    },
+    "BgBUvd6NrJOKcL6YNy4g": {
+      "name": "UzBank_dub_female_young_1",
+      "source": "movie_dub",
+      "counts": {
+        "ordinary": 13,
+        "soft": 5,
+        "strong": 2
+      },
+      "source_pitch": 262.5,
+      "sample_variable": false,
+      "normal_db": -19.56,
+      "normal_f0": 254.0,
+      "strong_delta_db": null,
+      "normal_breath": 0.109,
+      "normal_voiced": 0.69,
+      "cautious": false,
+      "calibration": "observed"
+    },
+    "HFR5wbmYTYP6fhDb1BHG": {
+      "name": "UzBank_female_studio",
+      "source": "studio",
+      "counts": {
+        "ordinary": 1,
+        "strong": 5,
+        "soft": 1
+      },
+      "source_pitch": 280.2,
+      "sample_variable": true,
+      "normal_db": null,
+      "normal_f0": null,
+      "strong_delta_db": null,
+      "normal_breath": null,
+      "normal_voiced": null,
+      "cautious": true,
+      "calibration": "sample_only"
+    },
+    "oyok9vPOzSqmPaxjxGyJ": {
+      "name": "UzBank_female_young",
+      "source": "studio",
+      "counts": {
+        "ordinary": 15,
+        "soft": 5,
+        "strong": 5
+      },
+      "source_pitch": 281.2,
+      "sample_variable": true,
+      "normal_db": -26.77,
+      "normal_f0": 260.9,
+      "strong_delta_db": 6.5,
+      "normal_breath": 0.028,
+      "normal_voiced": 0.815,
+      "cautious": true,
+      "calibration": "observed"
+    },
+    "AMKrU1YepdLlJbUNFHuU": {
+      "name": "UzBank_boy",
+      "source": "studio",
+      "counts": {},
+      "source_pitch": 311.7,
+      "sample_variable": false,
+      "normal_db": null,
+      "normal_f0": null,
+      "strong_delta_db": null,
+      "normal_breath": null,
+      "normal_voiced": null,
+      "cautious": false,
+      "calibration": "sample_only"
+    },
+    "vTQcojNbWEiZJvLLN1ye": {
+      "name": "UzBank_child",
+      "source": "studio",
+      "counts": {},
+      "source_pitch": 324.9,
+      "sample_variable": false,
+      "normal_db": null,
+      "normal_f0": null,
+      "strong_delta_db": null,
+      "normal_breath": null,
+      "normal_voiced": null,
+      "cautious": false,
+      "calibration": "sample_only"
+    }
+  },
+  "usable_takes": 174
+}

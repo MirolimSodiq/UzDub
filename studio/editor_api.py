@@ -5,6 +5,7 @@ from __future__ import annotations
 import array
 import asyncio
 import base64
+import hashlib
 import json
 import math
 import os
@@ -12,6 +13,7 @@ import random
 import re
 import shutil
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -24,13 +26,17 @@ from typing import Any
 from aiohttp import web
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT/"tools"),str(ROOT)]
+import pipeline_state as ps
+if ps.is_offline_mode():
+    ps.activate_offline()
 STUDIO_DIR = Path(__file__).resolve().parent
 EDITOR_DIR = ROOT / "work" / "_editor"
 ALIASES_FILE = ROOT / "pronunciation_aliases.json"
 VOICE_BANK_FILE = ROOT / "voice_bank.json"
 FFMPEG_BIN = shutil.which("ffmpeg") or "/opt/homebrew/bin/ffmpeg"
 FFPROBE_BIN = shutil.which("ffprobe") or "/opt/homebrew/bin/ffprobe"
-PYTHON_BIN = str(ROOT / "envs/core/bin/python")
+PYTHON_BIN = sys.executable
 
 CHAR_COLORS = ["#2563eb", "#9333ea", "#059669", "#d97706", "#e11d48", "#0891b2"]
 
@@ -48,6 +54,8 @@ EMOTION_PRESETS: dict[str, dict[str, Any]] = {
 
 
 def _load_env() -> dict[str, str]:
+    if ps.is_offline_mode():
+        return {k:v for k,v in os.environ.items() if not k.endswith(("_API_KEY","_TOKEN"))}
     env = dict(os.environ)
     env["PATH"] = f"/opt/homebrew/bin:/usr/local/bin:{env.get('PATH', '/usr/bin:/bin')}"
     env_file = ROOT / ".env"
@@ -234,52 +242,84 @@ def _ensure_video_clip_assets(pdir: Path, vc: dict[str, Any]) -> bool:
 def _load_voice_catalog() -> list[dict[str, Any]]:
     voices: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
-    # 1. UzBank doimiy o'zbekcha ovozlar
+    # 1. UzBank doimiy o'zbekcha ovozlar (faqat FAOL, retired bo'lmagan ovozlar)
+    if str(ROOT / "tools") not in sys.path:
+        sys.path.insert(0, str(ROOT / "tools"))
+    from auto_cast import is_retired_voice
+    bank: dict[str, Any] = {}
     if VOICE_BANK_FILE.exists():
         try:
             bank = json.loads(VOICE_BANK_FILE.read_text(encoding="utf-8"))
             for arch, cfg in (bank.get("archetypes") or {}).items():
                 if not isinstance(cfg, dict):
                     continue
+                v_list = cfg.get("voices")
+                if isinstance(v_list, list):
+                    for idx, item in enumerate(v_list):
+                        if not isinstance(item, dict):
+                            continue
+                        ivid = str(item.get("voice_id") or "").strip()
+                        iname = str(item.get("voice_name") or item.get("name") or f"UzBank_{arch}_{idx + 1}").strip()
+                        isample = str(item.get("sample_file") or "").strip()
+                        if not ivid or ivid in seen_ids or is_retired_voice(ivid, iname, isample, bank_cfg=bank):
+                            continue
+                        seen_ids.add(ivid)
+                        istyle = str(item.get("style") or item.get("label") or cfg.get("label") or arch).strip()
+                        voices.append({
+                            "voice_id": ivid,
+                            "name": iname,
+                            "label": f"★ {iname} — {istyle}",
+                            "category": "uzbank",
+                            "archetype": arch,
+                            "age_band": str(item.get("age_band") or cfg.get("age_band") or ""),
+                            "stability": float(item.get("stability", cfg.get("stability", 0.46))),
+                            "preview_url": "",
+                        })
                 vid = (cfg.get("voice_id") or "").strip()
-                if vid and vid not in seen_ids:
+                vname = cfg.get("voice_name") or f"UzBank_{arch}"
+                sample = cfg.get("sample_file") or ""
+                if vid and vid not in seen_ids and not is_retired_voice(vid, vname, sample, bank_cfg=bank):
                     seen_ids.add(vid)
-                    sample = cfg.get("sample_file") or ""
                     voices.append({
                         "voice_id": vid,
-                        "name": cfg.get("voice_name") or f"UzBank_{arch}",
+                        "name": vname,
                         "label": f"★ {cfg.get('voice_name') or arch} — {cfg.get('label') or arch}",
                         "category": "uzbank",
                         "archetype": arch,
+                        "age_band": str(cfg.get("age_band") or ""),
                         "stability": float(cfg.get("stability", 0.46)),
                         "preview_url": f"/api/editor/voice-sample/{arch}" if sample else "",
                     })
                 alt_vid = (cfg.get("alt_voice_id") or "").strip()
-                if alt_vid and alt_vid not in seen_ids:
+                alt_vname = cfg.get("alt_voice_name") or f"UzBank_{arch}_alt"
+                if alt_vid and alt_vid not in seen_ids and not is_retired_voice(alt_vid, alt_vname, bank_cfg=bank):
                     seen_ids.add(alt_vid)
                     voices.append({
                         "voice_id": alt_vid,
-                        "name": cfg.get("alt_voice_name") or f"UzBank_{arch}_alt",
+                        "name": alt_vname,
                         "label": f"★ {cfg.get('alt_voice_name') or arch + '_alt'}",
                         "category": "uzbank",
                         "archetype": arch,
+                        "age_band": str(cfg.get("age_band") or ""),
                         "stability": float(cfg.get("stability", 0.46)),
                         "preview_url": "",
                     })
         except Exception:
             pass
 
-    # 2. ElevenLabs akkauntdagi klonlangan va boshqa ovozlar
+    # 2. ElevenLabs akkauntdagi klonlangan va boshqa ovozlar (retired ovozlar UI picker'dan chiqariladi!)
     try:
         req = urllib.request.Request(
             "https://api.elevenlabs.io/v1/voices",
             headers={"xi-api-key": _el_key()},
         )
+        ps.guard_network_call("external")
         with urllib.request.urlopen(req, timeout=20) as r:
             data = json.loads(r.read().decode("utf-8"))
         for v in data.get("voices", []):
             vid = v.get("voice_id", "")
-            if not vid or vid in seen_ids:
+            vname = str(v.get("name", vid))
+            if not vid or vid in seen_ids or is_retired_voice(vid, vname, bank_cfg=bank):
                 continue
             seen_ids.add(vid)
             cat = v.get("category", "premade")
@@ -339,6 +379,7 @@ def _el_multipart(url: str, fields: list[tuple[str, str]], file_field: str, file
         headers={"xi-api-key": _el_key(), "Content-Type": f"multipart/form-data; boundary={b}"},
         method="POST",
     )
+    ps.guard_network_call("external")
     with urllib.request.urlopen(req, timeout=180) as r:
         return json.loads(r.read().decode("utf-8"))
 
@@ -510,6 +551,7 @@ def _gemini_direct_lines(
             url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gem_key}"
             body = json.dumps({"contents": [{"parts": parts}]}).encode("utf-8")
             req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+            ps.guard_network_call("external")
             with urllib.request.urlopen(req, timeout=120) as r:
                 d = json.loads(r.read().decode("utf-8"))
             txt = d["candidates"][0]["content"]["parts"][0]["text"]
@@ -540,9 +582,9 @@ def _gemini_auto_emotion_single(text: str, video_path: Path | None, sec: float, 
     gem_key = _gem_key()
     prompt = (
         "You are an Uzbek dubbing director. Given an Uzbek dialogue line, surrounding context, and optionally the video frame at that moment, "
-        "pick the best ElevenLabs v4 emotion tags ('el_tags'), 'emotion_preset' (one of: serious, angry, whisper, excited, sad, happy, dramatic), "
-        "and 'stability' (0.30-0.52).\n"
-        "Return ONLY valid JSON: {\"el_tags\": \"[angry] [shouting]\", \"emotion_preset\": \"angry\", \"stability\": 0.32}\n\n"
+        "pick the best ElevenLabs v4 emotion tags ('el_tags'), 'emotion_preset' (one of: calm, serious, angry, whisper, excited, sad, happy, dramatic), "
+        "and 'stability' (0.38-0.60).\n"
+        "Return ONLY valid JSON: {\"el_tags\": \"[serious]\", \"emotion_preset\": \"serious\", \"stability\": 0.50}\n\n"
         f"Context: {json.dumps(context_lines, ensure_ascii=False)}\n"
         f"Target line: {text}"
     )
@@ -557,6 +599,7 @@ def _gemini_auto_emotion_single(text: str, video_path: Path | None, sec: float, 
             url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gem_key}"
             body = json.dumps({"contents": [{"parts": parts}]}).encode("utf-8")
             req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
+            ps.guard_network_call("external")
             with urllib.request.urlopen(req, timeout=35) as r:
                 d = json.loads(r.read().decode("utf-8"))
             txt = d["candidates"][0]["content"]["parts"][0]["text"]
@@ -567,7 +610,7 @@ def _gemini_auto_emotion_single(text: str, video_path: Path | None, sec: float, 
                     return {
                         "el_tags": str(res["el_tags"]),
                         "emotion_preset": str(res.get("emotion_preset") or "serious"),
-                        "stability": float(res.get("stability") or 0.44),
+                        "stability": max(0.38, min(0.68, float(res.get("stability") or 0.48))),
                     }
         except Exception as e:
             print(f"[editor-auto-emotion] Gemini xatosi: {e}", flush=True)
@@ -594,6 +637,12 @@ def _generate_tts_wav(
     Qaytaradi: (final_duration, applied_speed).
     """
     import requests
+    if str(ROOT / "tools") not in sys.path:
+        sys.path.insert(0, str(ROOT / "tools"))
+    from auto_cast import is_retired_voice, retired_voice_reassignment_hint
+    if is_retired_voice(voice_id):
+        hint = retired_voice_reassignment_hint(voice_id)
+        raise RuntimeError(f"RETIRED_VOICE: {hint['message']}")
 
     clean_text = _apply_aliases(text.strip())
     full_text = f"{el_tags.strip()} {clean_text}".strip() if el_tags.strip() else clean_text
@@ -615,6 +664,7 @@ def _generate_tts_wav(
 
     r = None
     for attempt in range(4):
+        ps.guard_network_call("external")
         r = requests.post(
             f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}",
             params={"output_format": "mp3_44100_128"},
@@ -949,14 +999,15 @@ async def handle_editor_analyze(request: web.Request) -> web.Response:
             if tr.get("speaker"):
                 u["speaker"] = str(tr["speaker"]).strip()
 
-        # 3. Personajlarni (Casting) avtomatik shakllantirish
-        bank_archs = {}
-        if VOICE_BANK_FILE.exists():
-            try:
-                bank_archs = json.loads(VOICE_BANK_FILE.read_text(encoding="utf-8")).get("archetypes", {})
-            except Exception:
-                pass
-        fallback_order = ["male_mid", "female_mid", "male_bass", "male_young", "female_young", "child"]
+        # 3. Personajlarni (Casting) jins-xavfsiz yagona algoritm bilan shakllantirish (auto_cast bilan bir xil!)
+        if str(ROOT / "tools") not in sys.path:
+            sys.path.insert(0, str(ROOT / "tools"))
+        import auto_cast as ac_mod  # noqa: E402
+
+        bank_cfg = ac_mod.load_voice_bank(VOICE_BANK_FILE)
+        bank_archs = bank_cfg.get("archetypes", {}) or {}
+        # Agar Gemini arxetip qaytarmagan bo'lsa, hech qachon tasodifan boshqa jinsga sakramaydigan default tartib
+        default_male_order = ["male_mid", "male_bass", "male_deep", "male_young"]
         unique_spks = list(dict.fromkeys(u["speaker"] for u in utts))
         used_vids: set[str] = set()
         new_chars: list[dict[str, Any]] = []
@@ -965,31 +1016,23 @@ async def handle_editor_analyze(request: web.Request) -> web.Response:
         for idx, spk in enumerate(unique_spks):
             cid = f"char_{idx + 1}"
             spk_to_char[spk] = cid
-            arch = spk_archs.get(spk)
+            arch = str(spk_archs.get(spk) or "").strip().lower()
             if arch not in bank_archs:
-                arch = fallback_order[idx % len(fallback_order)]
+                arch = default_male_order[idx % len(default_male_order)]
+            vid, vname = ac_mod.match_elevenlabs_voice(arch, bank_cfg, [], used_vids)
             cfg = bank_archs.get(arch) or {}
-            vid = cfg.get("voice_id") or ""
-            # Agar bu ovoz oldin ishlatilgan bo'lsa, boshqa arxetip tanlaymiz
-            if vid in used_vids:
-                for fa in fallback_order:
-                    fc = bank_archs.get(fa) or {}
-                    if fc.get("voice_id") and fc["voice_id"] not in used_vids:
-                        cfg = fc
-                        vid = fc["voice_id"]
-                        break
-            if vid:
-                used_vids.add(vid)
             new_chars.append({
                 "id": cid,
                 "name": f"{idx + 1}-odam",
                 "color": CHAR_COLORS[idx % len(CHAR_COLORS)],
+                "archetype": arch,
+                "gender": ac_mod.archetype_gender(arch),
                 "voice_id": vid,
-                "voice_name": cfg.get("voice_name") or f"UzBank_{arch}",
-                "stability": float(cfg.get("stability", 0.45)),
+                "voice_name": vname or cfg.get("voice_name") or f"UzBank_{arch}",
+                "stability": float(cfg.get("stability", 0.48)),
             })
 
-        # 4. Dublyaj kliplarini yaratish — sukut bo'yicha hamma gap 'Xotirjam (past)' emotsiyada chiqadi!
+        # 4. Dublyaj kliplarini yaratish — default 'Xotirjam (past)', lekin Gemini AI emotsiyasi ham saqlanadi (Avto AI tanlansa ishlaydi!)
         new_dubs: list[dict[str, Any]] = []
         calm_cfg = EMOTION_PRESETS["calm"]
         for i, u in enumerate(utts):
@@ -998,6 +1041,11 @@ async def handle_editor_analyze(request: web.Request) -> web.Response:
             ep = "calm"
             el_tags = calm_cfg["el_tags"]
             stab = float(calm_cfg["stability"])
+            ai_ep = str(tr.get("emotion_preset") or "serious").strip().lower()
+            if ai_ep not in EMOTION_PRESETS:
+                ai_ep = "serious"
+            ai_tags = str(tr.get("el_tags") or EMOTION_PRESETS[ai_ep]["el_tags"]).strip()
+            ai_stab = max(0.38, min(0.68, float(tr.get("stability") or EMOTION_PRESETS[ai_ep]["stability"])))
             orig_dur = round(max(0.5, u["end"] - u["start"]), 2)
             new_dubs.append({
                 "id": f"dc_{uuid.uuid4().hex[:8]}",
@@ -1012,6 +1060,9 @@ async def handle_editor_analyze(request: web.Request) -> web.Response:
                 "el_tags": el_tags,
                 "emotion_preset": ep,
                 "stability": round(stab, 2),
+                "ai_el_tags": ai_tags,
+                "ai_emotion_preset": ai_ep,
+                "ai_stability": round(ai_stab, 2),
                 "volume": 1.0,
                 "file": "",
                 "peaks": [],
@@ -1053,10 +1104,35 @@ async def handle_editor_tts(request: web.Request) -> web.Response:
     if not targets:
         return web.json_response({"error": "Ovozlashtirish uchun matnli gap topilmadi"}, status=400)
 
-    # Sukut bo'yicha emotsiya belgilanmagan yoki 'auto' bo'lsa ham 'Xotirjam (past)' qilib qo'yamiz — boshqa hissiyotlarga sakramaydi!
+    # Sukut bo'yicha emotsiya belgilanmagan bo'lsa 'Xotirjam (past)' qo'yiladi.
+    # Agar foydalanuvchi ataylab 'Avto (AI)' ("auto") tanlagan bo'lsa, saqlangan AI emotsiya yoki Gemini AI emotsiyasi ishlaydi!
     calm_cfg = EMOTION_PRESETS["calm"]
+    ctx_texts = [str(x.get("text") or "").strip() for x in dubs if x.get("text")]
+    first_vpath: Path | None = None
+    if proj.get("video_clips"):
+        vp_cand = pdir / str(proj["video_clips"][0].get("file") or "")
+        if vp_cand.exists():
+            first_vpath = vp_cand
     for d in targets:
-        if d.get("emotion_preset") in (None, "", "auto") or not (d.get("el_tags") or "").strip():
+        ep = str(d.get("emotion_preset") or "").strip().lower()
+        if ep == "auto":
+            if (d.get("ai_el_tags") or "").strip():
+                d["el_tags"] = str(d["ai_el_tags"]).strip()
+                d["stability"] = float(d.get("ai_stability") or 0.48)
+            else:
+                ai_em = await asyncio.to_thread(
+                    _gemini_auto_emotion_single,
+                    str(d.get("text") or ""),
+                    first_vpath,
+                    float(d.get("start") or 0.0),
+                    ctx_texts[:12],
+                )
+                d["ai_el_tags"] = ai_em["el_tags"]
+                d["ai_emotion_preset"] = ai_em["emotion_preset"]
+                d["ai_stability"] = round(float(ai_em["stability"]), 2)
+                d["el_tags"] = ai_em["el_tags"]
+                d["stability"] = round(float(ai_em["stability"]), 2)
+        elif not ep or not (d.get("el_tags") or "").strip():
             d["emotion_preset"] = "calm"
             d["el_tags"] = calm_cfg["el_tags"]
             d["stability"] = float(calm_cfg["stability"])
@@ -1086,7 +1162,13 @@ async def handle_editor_tts(request: web.Request) -> web.Response:
                 raise RuntimeError(f"Personaj ovozi tanlanmagan ({d.get('text', '')[:25]})")
             out_rel = f"dub/{d['id']}.wav"
             out_wav = pdir / out_rel
-            seed = random.randint(100, 999999) if new_take else int(d.get("seed") or 1986)
+            if new_take:
+                seed = random.randint(100, 999999)
+            elif d.get("seed"):
+                seed = int(d["seed"])
+            else:
+                # Har klipga deterministik, lekin takrorlanmaydigan seed (bir xil so'zlar robotdek bir xil chiqmasligi uchun)
+                seed = 1986 + (int(hashlib.sha1(str(d["id"]).encode()).hexdigest()[:6], 16) % 50000)
             d["seed"] = seed
             spoken_text = (d.get("tts_text") or "").strip() or d["text"]
             dur, applied_sp = _generate_tts_wav(

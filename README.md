@@ -5,6 +5,8 @@
 ## ✨ Asosiy imkoniyatlar
 - **Avtomatik dublyaj konveyeri (`dub.py`):** Demucs (vokal + M&E fon ajratish), Whisper ASR + speaker diarization, tarjima, TTS/ovoz klonlash, gibrid lip-sync / timing aligner va yakuniy miks (`studio/server.py` web-interfeysi bilan).
 - **O'zbekcha talaffuz lug'ati (`pronunciation_uz.json`, `pronunciation_uz.pls`, `tools/pronunciation_dict.py`):** O'zbek fonetikasi va nomlar talaffuzini boshqarish.
+- **Xorijiy ismlar fonetik qatlam (`pronunciation_names.json`, `tools/phonetic_names.py`):** TTS nusxasida `Carter → Karter`, `Rogers → Rojers`, `Hodge → Hodj` kabi izchil talaffuzni qo'llaydi. Subtitr va original ssenariy yozuvi o'zgarmaydi. Qoidalar uzun nomni avval tanlaydi, teglar ichiga kirmaydi va butun so'z chegarasini saqlaydi.
+- **Tabiiy ijro himoyalari:** `delivery_engine` masofani pichirlashdan, oddiy savolni baqiriqdan va qisqa javobni nafasli tegdan alohida ko'radi. `voice_direction` ovoz profilidagi ehtiyotkor ijro sozlamalarini faqat dalil yetarli bo'lganda qo'llaydi.
 - **3 bosqichli F5-TTS v1 Uzbek o'qitish quvuri:**
   1. **Stage 1 (50K):** `DavronSherbaev/uzbekvoice-filtered` bazasidan 50,000 gap (53 soat, 3,049 spiker) — `22,860` qadam.
   2. **Stage 2 (200K High-Purity):** `SNR ≥ 17 dB`, `70 Hz HPF`, `0 downvote` filtri bilan 188,962 gap (203 soat, 4,595 spiker) — `32,634` qadam.
